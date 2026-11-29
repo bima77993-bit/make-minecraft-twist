@@ -2,8 +2,9 @@
 //
 // Each axis is advanced and resolved on its own, which is cheap, stable, and
 // lets the player stand on one block while their body overhangs the edge. The
-// contact end of the body is pos.y: the feet while gravity pulls down, the top
-// of the head while gravity pulls up (the body then hangs below pos.y).
+// contact end of the body is pos.y: the feet while gravity pulls down, and also
+// the feet while gravity pulls up. In the second case the body hangs below that
+// point, so pos.y is the body's high end and its head is at pos.y - height.
 
 import { BODY, MOVE } from './settings.js';
 
@@ -75,7 +76,7 @@ function sweepAxis(world, player, axis, delta, feetUp) {
   // Vertical: which face is a standing surface depends on how the body hangs.
   if (delta > 0) {
     if (feetUp) {
-      // Head met a ceiling: stop under it, no landing.
+      // Head met a ceiling above: stop beneath it, no landing.
       player.pos.y = Math.min(...hits.map((hit) => hit.y)) - BODY.height - SKIN;
       player.vel.y = 0;
       return false;
@@ -87,7 +88,7 @@ function sweepAxis(world, player, axis, delta, feetUp) {
   }
 
   if (!feetUp) {
-    // Falling head-first away from the underside into a ceiling: stop, no landing.
+    // Falling away from the underside and the head meets a top face: stop.
     player.pos.y = Math.max(...hits.map((hit) => hit.y)) + 1 + BODY.height + SKIN;
     player.vel.y = 0;
     return false;

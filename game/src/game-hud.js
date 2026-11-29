@@ -2,7 +2,7 @@
 // screens. It remembers the last values it wrote, so a per-frame update only
 // touches the document when something actually changed.
 
-import { BLOCK_TYPES, HOTBAR_TYPES } from './block-catalog.js';
+import { BLOCK_TYPES, HOTBAR_TYPES, hotbarSlot } from './block-catalog.js';
 import { CRYSTALS_TO_WIN, START_LIVES } from './settings.js';
 
 const byId = (id) => document.getElementById(id);
@@ -51,6 +51,7 @@ export function createHud() {
     objective: byId('objective'),
     toast: byId('toast'),
     timer: byId('run-timer'),
+    flipFlash: byId('flip-flash'),
     title: byId('title-screen'),
     play: byId('play-button'),
     end: byId('end-screen'),
@@ -62,6 +63,7 @@ export function createHud() {
 
   const shown = { crystals: -1, lives: -1, selected: -1, gravity: '', counts: new Map() };
   let toastTimer = 0;
+  let flashTimer = 0;
 
   function showToast(message, ms = 2600) {
     el.toast.textContent = message;
@@ -73,6 +75,18 @@ export function createHud() {
   function hideToast() {
     clearTimeout(toastTimer);
     el.toast.classList.remove('visible');
+  }
+
+  // A quick violet/teal wash across the screen, so the portal crossing reads
+  // even when the player is looking at the sky during the hand-over.
+  function flashFlip() {
+    if (!el.flipFlash) return;
+    el.flipFlash.classList.remove('active');
+    // Force a reflow so the animation can restart on a second flip.
+    void el.flipFlash.offsetWidth;
+    el.flipFlash.classList.add('active');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => el.flipFlash.classList.remove('active'), 700);
   }
 
   function render(state) {
@@ -104,7 +118,7 @@ export function createHud() {
 
     if (state.selected !== shown.selected) {
       shown.selected = state.selected;
-      const active = HOTBAR_TYPES.indexOf(state.selected);
+      const active = hotbarSlot(state.selected);
       slots.forEach((entry, index) => entry.slot.classList.toggle('selected', index === active));
       el.selectedName.textContent = BLOCK_TYPES[state.selected]?.label ?? '';
     }
@@ -157,6 +171,7 @@ export function createHud() {
     render,
     showToast,
     hideToast,
+    flashFlip,
     showTitle,
     enterPlay,
     showEnd,

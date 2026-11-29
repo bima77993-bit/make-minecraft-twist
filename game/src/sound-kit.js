@@ -67,6 +67,10 @@ export function createSoundKit() {
       sweep(240, 980, 0.42, 'sine', 0.12);
       sweep(150, 58, 0.5, 'triangle', 0.06);
     },
+    land() {
+      sweep(140, 72, 0.12, 'triangle', 0.07);
+      sweep(320, 260, 0.07, 'sine', 0.03, 0.01);
+    },
     hurt() {
       sweep(200, 44, 0.36, 'sawtooth', 0.11);
     },

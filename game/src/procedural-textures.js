@@ -2,7 +2,7 @@
 // as textures. Nothing is downloaded: one 16 px tile per material is laid out in
 // a horizontal strip, sampled with nearest-neighbour filtering for a chunky
 // hand-drawn look, and two tiny helper canvases supply the soft glow sprite and
-// the beacon's tile.
+// standalone tiles.
 //
 // Every painter is deterministic (it draws from a seeded stream), so the same
 // isles look the same on every visit.
@@ -38,10 +38,10 @@ function dots(ctx, rng, colour, count, size = 2) {
 // One painter per tile. Each draws a 16 x 16 swatch; the caller clips.
 const PAINTERS = {
   turfTop(ctx, rng) {
-    paintBase(ctx, '#63ba45');
-    stipple(ctx, rng, ['#52a336', '#7ad056', '#448d2c', '#93dc6b', '#6cc24c'], 180, 2);
+    paintBase(ctx, '#67c24a');
+    stipple(ctx, rng, ['#55a93a', '#7fd85b', '#479331', '#9ae374', '#70c94f'], 180, 2);
     // Short blades of grass keep the tile from reading as flat noise.
-    ctx.strokeStyle = 'rgba(36, 92, 29, 0.55)';
+    ctx.strokeStyle = 'rgba(36, 92, 29, 0.5)';
     ctx.lineWidth = 1;
     for (let i = 0; i < 12; i++) {
       const x = Math.floor(rng() * TILE) + 0.5;
@@ -57,11 +57,11 @@ const PAINTERS = {
     paintBase(ctx, '#8b6140');
     stipple(ctx, rng, ['#77512f', '#a1734b', '#68462a', '#b2855d'], 150, 2);
     // Grass hangs over the top edge with a ragged fringe.
-    ctx.fillStyle = '#63ba45';
+    ctx.fillStyle = '#67c24a';
     ctx.fillRect(0, 0, TILE, 4);
     for (let x = 0; x < TILE; x++) {
       const depth = 4 + Math.floor(rng() * 4);
-      ctx.fillStyle = rng() > 0.45 ? '#63ba45' : '#52a336';
+      ctx.fillStyle = rng() > 0.45 ? '#67c24a' : '#55a93a';
       ctx.fillRect(x, 4, 1, depth - 4);
     }
   },
@@ -73,10 +73,10 @@ const PAINTERS = {
   },
 
   rock(ctx, rng) {
-    paintBase(ctx, '#9298a2');
-    stipple(ctx, rng, ['#828892', '#a4aab4', '#767c86', '#b7bdc6'], 200, 2);
+    paintBase(ctx, '#979daa');
+    stipple(ctx, rng, ['#868c98', '#a9afbb', '#7a808c', '#bcc2cc'], 200, 2);
     // A few crooked cracks.
-    ctx.strokeStyle = 'rgba(70, 76, 86, 0.55)';
+    ctx.strokeStyle = 'rgba(70, 76, 86, 0.5)';
     ctx.lineWidth = 1;
     for (let i = 0; i < 4; i++) {
       let x = Math.floor(rng() * TILE) + 0.5;
@@ -117,14 +117,14 @@ const PAINTERS = {
   },
 
   canopy(ctx, rng) {
-    paintBase(ctx, '#317f35');
+    paintBase(ctx, '#357f38');
     stipple(ctx, rng, ['#276b29', '#429e47', '#1e5c21', '#5db060', '#4a9c4e'], 240, 2);
     dots(ctx, rng, 'rgba(13, 50, 17, 0.4)', 10);
   },
 
   grit(ctx, rng) {
-    paintBase(ctx, '#e3d193');
-    stipple(ctx, rng, ['#d5c07c', '#f2e4ad', '#cbb673', '#f8eec2'], 210, 1);
+    paintBase(ctx, '#e7d69b');
+    stipple(ctx, rng, ['#d8c482', '#f5e8b3', '#ceb976', '#fbf1c9'], 210, 1);
     dots(ctx, rng, 'rgba(180, 160, 104, 0.5)', 8, 1);
   },
 
@@ -135,14 +135,14 @@ const PAINTERS = {
   },
 
   shard(ctx, rng) {
-    paintBase(ctx, '#3a1c5e');
+    paintBase(ctx, '#32164f');
     // Four gem facets, three violet and one teal, so one tile reads as a small
     // cluster of glowing crystals from any side.
     const facets = [
-      ['#b97cff', 1, 2, 7, 7],
-      ['#7c42d2', 8, 1, 7, 6],
-      ['#5cebd8', 3, 8, 5, 6],
-      ['#9b60ef', 9, 6, 6, 8],
+      ['#c98bff', 1, 2, 7, 7],
+      ['#8a4ce0', 8, 1, 7, 6],
+      ['#63f5e1', 3, 8, 5, 6],
+      ['#a86cf7', 9, 6, 6, 8],
     ];
     for (const [colour, x, y, w, h] of facets) {
       ctx.fillStyle = colour;
@@ -154,7 +154,7 @@ const PAINTERS = {
       ctx.closePath();
       ctx.fill();
     }
-    stipple(ctx, rng, ['#e0c4ff', '#96fff0', '#6b2fa9'], 26, 1);
+    stipple(ctx, rng, ['#edd4ff', '#a5fff2', '#7438b5'], 26, 1);
   },
 };
 
@@ -199,8 +199,11 @@ export function paintAtlas() {
   texture.wrapT = THREE.ClampToEdgeWrapping;
 
   const slice = (name) => {
+    // Inset the UV slice by a hair: at nearest filtering this avoids sampling a
+    // neighbouring tile on a face whose texture coordinate lands on the seam.
     const column = TILE_COLUMN.get(name) ?? 0;
-    return { left: column / columns, right: (column + 1) / columns };
+    const inset = 0.0008;
+    return { left: column / columns + inset, right: (column + 1) / columns - inset };
   };
 
   return { texture, columns, slice };

@@ -137,19 +137,21 @@ function poseCamera() {
   stage.camera.quaternion.copy(viewQuaternion(player, cameraQuat));
 }
 
+// The title orbit circles at gap level, so the camera looks between the two
+// plates: sunny meadow and grey rock above, the inverted violet underside below,
+// and a band of open sky in between. That is the twist in one still, before a
+// key is touched.
 function poseTitleCamera(dt) {
-  titleAngle += dt * 0.09;
-  // Close enough that both isles and the beacon beam fill the open right half
-  // of the screen, beside the card.
-  const radius = 47;
-  stage.camera.fov = 70;
+  titleAngle += dt * 0.085;
+  const radius = 51;
+  stage.camera.fov = 62;
   stage.camera.updateProjectionMatrix();
   stage.camera.position.set(
     Math.cos(titleAngle) * radius,
-    8 + Math.sin(titleAngle * 0.61) * 3,
+    -5 + Math.sin(titleAngle * 0.61) * 2.5,
     Math.sin(titleAngle) * radius,
   );
-  stage.camera.lookAt(-11.5, -5.5, 0);
+  stage.camera.lookAt(-6, -6.5, 0);
 }
 
 /* ------------------------------------------------------------------- motion */
@@ -187,7 +189,10 @@ function simulate(dt) {
   stepBody(world, player, dt, wishDirection(), keys.has('Space'), game.pull);
 
   if (player.onGround) {
-    game.transit = false;
+    if (game.transit) {
+      game.transit = false;
+      sound.land();
+    }
   } else if (game.transit) {
     // Transit leash: while crossing, drift can never carry the body off the
     // landing island. The camera roll hides the small correction.
@@ -212,6 +217,7 @@ function handOver(newPull) {
   player.vel.z = 0;
 
   sound.flip();
+  hud.flashFlip();
   hud.showToast(newPull < 0
     ? 'Gravity flipped! Falling UP to the inverted isle.'
     : 'Gravity flipped! Falling back down to the sunny isle.');
@@ -223,7 +229,7 @@ function handOver(newPull) {
 // the solid top of the island below long before its feet reached the underside.
 // So at the plane the body is set down just past the destination island, its
 // vertical speed mirrored, and it falls the last stretch feet-first while the
-// camera rolls through the half turn. The roll hides the jump.
+// camera rolls through the half turn. The roll and the flip wash hide the jump.
 function resolveHandOver() {
   const p = player.pos;
 
@@ -233,8 +239,10 @@ function resolveHandOver() {
     if (!world.islandNear(p.x, p.z, SHADOW_FEET_Y, SHADOW_FEET_Y + 4)) return;
     handOver(-1);
     const held = world.leashToIsle(p.x, p.z);
-    p.x = held.x;
-    p.z = held.z;
+    // A small inset keeps the landing a step inside the rim, so a player still
+    // holding the walk key does not immediately step off and flip again.
+    p.x = held.x * 0.92;
+    p.z = held.z * 0.92;
     p.y = DROP_ON_SHADOW_Y;
     player.vel.y = Math.max(5, Math.abs(player.vel.y));
     return;
@@ -244,8 +252,8 @@ function resolveHandOver() {
     if (!world.islandNear(p.x, p.z, SUNNY_FEET_Y - 1, SUNNY_FEET_Y + 2)) return;
     handOver(1);
     const held = world.leashToIsle(p.x, p.z);
-    p.x = held.x;
-    p.z = held.z;
+    p.x = held.x * 0.92;
+    p.z = held.z * 0.92;
     p.y = DROP_ON_SUNNY_Y;
     player.vel.y = -Math.max(5, Math.abs(player.vel.y));
   }
@@ -342,10 +350,10 @@ function aimRay() {
 }
 
 function breakBlock() {
-  if (game.mode !== 'playing') return;
+  if (game.mode !== 'playing') return null;
   const { origin, direction } = aimRay();
   const hit = traceVoxel(origin, direction, REACH);
-  if (!hit) return;
+  if (!hit) return null;
 
   const type = world.get(hit.x, hit.y, hit.z);
   world.put(hit.x, hit.y, hit.z, AIR);
@@ -362,48 +370,54 @@ function breakBlock() {
 
   stage.refreshWorld(world, atlas);
   refreshHud();
+  return hit;
 }
 
 function placeBlock() {
-  if (game.mode !== 'playing') return;
+  if (game.mode !== 'playing') return null;
   const { origin, direction } = aimRay();
   const hit = traceVoxel(origin, direction, REACH);
-  if (!hit) return;
+  if (!hit) return null;
 
   const x = hit.x + hit.nx;
   const y = hit.y + hit.ny;
   const z = hit.z + hit.nz;
-  if (world.isSolid(x, y, z)) return;
-  if (Math.abs(x) > BUILD.side || Math.abs(z) > BUILD.side) return;
-  if (y > BUILD.top || y < BUILD.bottom) return;
+  if (world.isSolid(x, y, z)) return null;
+  if (Math.abs(x) > BUILD.side || Math.abs(z) > BUILD.side) return null;
+  if (y > BUILD.top || y < BUILD.bottom) return null;
 
   // A block may never be placed inside the player's own body.
   if (boxHitsBlock(bodyBounds(player.pos, game.pull > 0), x, y, z)) {
     sound.deny();
-    return;
+    return null;
   }
 
   world.put(x, y, z, game.selected);
   sound.place();
   stage.refreshWorld(world, atlas);
   refreshHud();
+  return { x, y, z };
 }
 
 function useBeacon() {
-  if (game.mode !== 'playing') return;
-  const centre = new THREE.Vector3(BEACON.x, BEACON.y + 1, BEACON.z);
-  if (player.pos.distanceTo(centre) > BEACON_REACH) {
+  if (game.mode !== 'playing') return false;
+  // Measure horizontally from the beacon's base: standing beside the plinth is
+  // what matters, not the small step the physics keeps above the block top.
+  const dx = player.pos.x - BEACON.x;
+  const dz = player.pos.z - BEACON.z;
+  if (Math.hypot(dx, dz) > BEACON_REACH) {
     hud.showToast('The Sky Beacon stands farther along the sunny isle.');
     sound.deny();
-    return;
+    return false;
   }
   if (game.crystals >= CRYSTALS_TO_WIN) {
     endRun(true);
-    return;
+    return true;
   }
   const missing = CRYSTALS_TO_WIN - game.crystals;
   hud.showToast(`The Beacon needs ${missing} more Sky Crystal${missing === 1 ? '' : 's'}.`);
   sound.deny();
+  return false;
 }
 
 /* --------------------------------------------------------------------- input */
@@ -519,6 +533,7 @@ function snapshot() {
     blocks: world.blockCount,
     crystalsInWorld: stage.stats().crystals,
     flips: game.flips,
+    transit: game.transit,
     drawCalls: stage.stats().calls,
     triangles: stage.stats().triangles,
     time: Number(game.elapsed.toFixed(1)),
@@ -598,6 +613,10 @@ window.__skyflip = {
     stage.render();
   },
 };
+
+// The older play-test harness and the newer one use different names for the
+// same hooks; keep both pointing at one object.
+window.__game = window.__skyflip;
 
 /* ---------------------------------------------------------------------- boot */
 

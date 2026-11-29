@@ -5,11 +5,15 @@
 // the inverted isle's underside is y = -14, so the player's feet always meet
 // the world at one of those two heights. The plane halfway between them is the
 // crossing line where gravity hands the body to the other island.
+//
+// Keep these values together: the portal maths in main.js and the landing
+// queries in island-world.js both depend on the exact heights.
 
 // A fixed seed, so every restart rebuilds exactly the same two isles.
 export const WORLD_SEED = 0x5f17c0de;
 
-// The mirror line between the isles.
+// The mirror line between the isles (exactly halfway between the two feet
+// heights). Crossing it triggers the portal hand-over.
 export const FLIP_PLANE_Y = -6.5;
 
 // Contact heights for the player's feet.
@@ -36,7 +40,7 @@ export const START_LIVES = 3;
 // used while crossing, and LANDING_TOLERANCE forgives horizontal drift by a few
 // blocks when deciding whether ground is below.
 export const ISLE_RIM = { x: 19, z: 17.5 };
-export const LEASH_RIM = { x: 17.6, z: 16.1 };
+export const LEASH_RIM = { x: 17.7, z: 16.2 };
 export const LANDING_TOLERANCE = 4;
 
 // The player's body, measured from the contact end along the gravity axis.
@@ -61,6 +65,7 @@ export const REACH = 6.5;
 export const VOID = { floor: -46, ceiling: 34, side: 44 };
 
 // Mouse sensitivity, pitch clamp and the speed of the 180-degree camera roll.
+// The exponential ease at 5.4 reaches 96% of the half turn in ~0.6 s.
 export const VIEW = { mouse: 0.0022, pitchLimit: 1.53, rollRate: 5.4 };
 
 // Blocks can only be placed inside this box.

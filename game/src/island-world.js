@@ -54,6 +54,7 @@ const TREES = [
   { x: 13, z: -9 },
   { x: -14, z: 4 },
   { x: 2, z: -12 },
+  { x: -3, z: -3 },
 ];
 
 // Sky Crystal clusters on the inverted isle. The first offset of each cluster
@@ -69,6 +70,7 @@ const CRYSTAL_CLUSTERS = [
   { x: -16, z: 5 },
   { x: 11, z: -12 },
   { x: 4, z: 14 },
+  { x: -4, z: 4 },
 ];
 
 export function createWorld() {
@@ -88,7 +90,9 @@ export function createWorld() {
 
   // One island slab. `surfaceCellY` is the cell whose walking face the player's
   // feet touch; `step` points away from that face, so the rock always grows
-  // away from the walking side. The rim thins out over the last two blocks.
+  // away from the walking side. The slab is deliberately thin (grass, dirt,
+  // stone) so the two islands read as two separate plates with a wide band of
+  // open sky between them instead of one fused mound.
   function laySlab(surfaceCellY, step) {
     for (let x = -24; x <= 24; x++) {
       for (let z = -23; z <= 23; z++) {
@@ -96,11 +100,9 @@ export function createWorld() {
         if (rim > 1) continue;
         put(x, surfaceCellY, z, GRASS);
         put(x, surfaceCellY + step, z, DIRT);
-        put(x, surfaceCellY + step * 2, z, DIRT);
-        const depth = rim < 0.5 ? 4 : rim < 0.82 ? 3 : 2;
-        for (let d = 3; d < 3 + depth; d++) {
-          put(x, surfaceCellY + step * d, z, STONE);
-        }
+        // The very last ring is two cells thick, which gives the coast a step
+        // and lets the stone band show between the meadow and the drop.
+        if (rim < 0.9) put(x, surfaceCellY + step * 2, z, STONE);
       }
     }
   }
@@ -128,8 +130,9 @@ export function createWorld() {
   }
 
   function scatterCloudPlatforms(rng) {
-    // Two small solid cloud platforms in the gap, for building out from.
-    for (const [cx, cz] of [[-27, -22], [25, 18]]) {
+    // Two small solid cloud platforms in the gap, for building out from. They
+    // sit just off the rim so stepping onto one is a deliberate detour.
+    for (const [cx, cz] of [[-26, -21], [24, 17]]) {
       for (let dx = -1; dx <= 1; dx++) {
         for (let dz = -1; dz <= 1; dz++) {
           if (Math.abs(dx) + Math.abs(dz) > 1 && rng() > 0.55) continue;
@@ -173,7 +176,7 @@ export function createWorld() {
     scatterCloudPlatforms(rng);
 
     // The crystal seam: visible gems along the inverted isle's walking surface,
-    // each with a couple more crystals set back into the rock.
+    // each with a few more crystals set back into the rock.
     for (const cluster of CRYSTAL_CLUSTERS) {
       const spots = [
         [cluster.x, SHADOW_FEET_Y, cluster.z],
@@ -189,31 +192,18 @@ export function createWorld() {
       }
     }
 
-    // Crystals in the outer rock shelf, where they show on the cliff faces as
+    // Crystals in the outer rock band, where they show on the cliff faces as
     // gems in the stone. These are ordinary blocks and count like the rest.
     for (let x = -22; x <= 22; x++) {
       for (let z = -21; z <= 21; z++) {
         const rim = rimScore(x, z);
         if (rim < 0.7 || rim > 0.97) continue;
-        if (cellNoise(x, z, 91) > 0.07) continue;
-        for (const y of [SHADOW_FEET_Y + 3, SHADOW_FEET_Y + 4]) {
-          if (get(x, y, z) === STONE) {
-            put(x, y, z, CRYSTAL);
-            seamCrystals.add(packCell(x, y, z));
-          }
+        if (cellNoise(x, z, 91) > 0.1) continue;
+        const y = SHADOW_FEET_Y + 2;
+        if (get(x, y, z) === STONE) {
+          put(x, y, z, CRYSTAL);
+          seamCrystals.add(packCell(x, y, z));
         }
-      }
-    }
-
-    // A little hidden sparkle deeper in the rock, out of the goal's reach, so
-    // the underside reads as a seam rather than a handful of set pieces.
-    for (let i = 0; i < 18; i++) {
-      const x = Math.round((cellNoise(i, 7, WORLD_SEED) - 0.5) * 28);
-      const z = Math.round((cellNoise(7, i, WORLD_SEED) - 0.5) * 26);
-      const y = SHADOW_FEET_Y + 5 + Math.floor(cellNoise(i, i + 3, 5) * 2);
-      if (rimScore(x, z) < 0.55 && !isSolid(x, y, z)) {
-        put(x, y, z, CRYSTAL);
-        seamCrystals.add(packCell(x, y, z));
       }
     }
   }

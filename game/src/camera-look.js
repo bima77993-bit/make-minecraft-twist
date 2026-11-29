@@ -14,6 +14,8 @@ const worldUp = new THREE.Vector3(0, 1, 0);
 const levelUp = new THREE.Vector3();
 const tiltedUp = new THREE.Vector3();
 const forward = new THREE.Vector3();
+const levelOrientation = new THREE.Euler(0, 0, 0, 'YXZ');
+const sideVector = new THREE.Vector3();
 
 export function viewQuaternion(player, out = new THREE.Quaternion()) {
   orientation.set(player.pitch, player.yaw, player.roll, 'YXZ');
@@ -50,10 +52,10 @@ export function aimAt(player, target, up = worldUp) {
 
   // Roll is the angle between the wanted screen-up and the unrolled camera's up,
   // measured around the view direction.
-  const level = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
-  levelUp.set(0, 1, 0).applyEuler(level);
+  levelOrientation.set(player.pitch, player.yaw, 0, 'YXZ');
+  levelUp.set(0, 1, 0).applyEuler(levelOrientation);
   tiltedUp.set(0, 1, 0).applyQuaternion(quat);
-  const sideways = tiltedUp.clone().cross(levelUp).dot(forward);
+  const sideways = sideVector.copy(tiltedUp).cross(levelUp).dot(forward);
   player.roll = Math.atan2(sideways, tiltedUp.dot(levelUp));
   return quat;
 }

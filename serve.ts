@@ -68,6 +68,17 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // A HEAD request gets the same headers without the bytes, which is handy for
+  // checking that the vendored three.js build is reachable before a play-test.
+  if (request.method === 'HEAD') {
+    response.writeHead(200, {
+      'content-type': MIME_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'content-length': info.size,
+      'cache-control': 'no-store',
+    }).end();
+    return;
+  }
+
   response.writeHead(200, {
     'content-type': MIME_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
     'content-length': info.size,

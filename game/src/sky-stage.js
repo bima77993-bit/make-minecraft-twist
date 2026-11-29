@@ -6,8 +6,8 @@
 //
 // The lighting is deliberately generous from below. The inverted isle's walking
 // surface faces the world's floor, where a sun overhead would leave it in
-// shadow, so a cool underglow and a bright hemisphere fill pick it out and keep
-// the twist readable at a glance.
+// shadow, so a cool underglow, a violet seam light and a bright hemisphere fill
+// pick it out and keep the twist readable at a glance.
 
 import * as THREE from 'three';
 import { buildTerrainGeometry, crystalCentres } from './voxel-mesh.js';
@@ -20,7 +20,7 @@ function paintSkyGradient() {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createLinearGradient(0, 256, 0, 0);
-  gradient.addColorStop(0, '#d3ecf9');
+  gradient.addColorStop(0, '#d8f0fb');
   gradient.addColorStop(0.26, '#93d1ef');
   gradient.addColorStop(0.58, '#4d9fe4');
   gradient.addColorStop(1, '#2453a8');
@@ -38,17 +38,17 @@ export function createStage(canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.14;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xb9dff3, 105, 280);
+  scene.fog = new THREE.Fog(0xc4e6f7, 115, 300);
 
-  const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 560);
+  const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 620);
   camera.rotation.order = 'YXZ';
 
   // Sky dome, painted as a vertical gradient instead of downloading an image.
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(300, 24, 16),
+    new THREE.SphereGeometry(320, 24, 16),
     new THREE.MeshBasicMaterial({
       map: paintSkyGradient(),
       side: THREE.BackSide,
@@ -69,10 +69,11 @@ export function createStage(canvas) {
   scene.add(sunDisc);
 
   // --- Light rig ----------------------------------------------------------
-  // Broad sky fill with a plum ground colour, so upward-facing rock on the lower
-  // isle does not read as dead grey.
-  scene.add(new THREE.HemisphereLight(0xedf8ff, 0xa9b9d6, 1.15));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.24));
+  // Broad sky fill. The ground colour is a bright cool lilac rather than a dark
+  // one: a downward-facing normal samples it, and that is exactly the inverted
+  // isle's meadow, so a dark ground colour would hide the island we want seen.
+  scene.add(new THREE.HemisphereLight(0xf2fbff, 0xc6d8ff, 1.4));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 
   const sun = new THREE.DirectionalLight(0xfff4dc, 2.7);
   sun.position.set(44, 74, 28);
@@ -90,20 +91,24 @@ export function createStage(canvas) {
 
   // The underglow: a cool light shining up from below the inverted isle, plus a
   // warmer bounce, so its meadow and its rock both stay readable.
-  const underglow = new THREE.DirectionalLight(0xaaf0ff, 1.5);
+  const underglow = new THREE.DirectionalLight(0xb8f6ff, 2.05);
   underglow.position.set(-20, -62, 16);
   underglow.target.position.set(0, -24, 0);
   scene.add(underglow, underglow.target);
 
-  const bounce = new THREE.DirectionalLight(0xffd9ac, 0.62);
+  const bounce = new THREE.DirectionalLight(0xffddb4, 0.85);
   bounce.position.set(18, -46, -26);
   bounce.target.position.set(0, -20, 0);
   scene.add(bounce, bounce.target);
 
-  // A violet lift in the gap itself, as if the seam glowed.
-  const crystalLight = new THREE.PointLight(0xa855f7, 42, 60, 1.7);
+  // Two coloured lifts in the gap itself, as if the crystal seam glowed upward.
+  const crystalLight = new THREE.PointLight(0xb266ff, 52, 64, 1.7);
   crystalLight.position.set(0, -19, 0);
   scene.add(crystalLight);
+
+  const seamLight = new THREE.PointLight(0x6ff3e4, 24, 46, 1.8);
+  seamLight.position.set(-9, -17.5, 7);
+  scene.add(seamLight);
 
   // --- Drifting decorative clouds ----------------------------------------
   const cloudMaterial = new THREE.MeshLambertMaterial({
@@ -112,7 +117,7 @@ export function createStage(canvas) {
     opacity: 0.93,
   });
   const cloudGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const CLOUD_COUNT = 26;
+  const CLOUD_COUNT = 28;
   const cloudField = new THREE.InstancedMesh(cloudGeometry, cloudMaterial, CLOUD_COUNT);
   cloudField.frustumCulled = false;
   const clouds = [];
@@ -202,9 +207,9 @@ export function createStage(canvas) {
   const shardTexture = paintTile('shard');
   const shardMaterial = new THREE.MeshStandardMaterial({
     map: shardTexture,
-    emissive: 0x8a3bf5,
+    emissive: 0x9a4bff,
     emissiveMap: shardTexture,
-    emissiveIntensity: 1.5,
+    emissiveIntensity: 1.7,
     roughness: 0.3,
     metalness: 0.1,
   });
@@ -214,10 +219,10 @@ export function createStage(canvas) {
   // instead of reading as flat tiles.
   const bloomMaterial = new THREE.PointsMaterial({
     map: paintGlow(),
-    color: 0xc98bff,
-    size: 2.4,
+    color: 0xd39bff,
+    size: 2.5,
     transparent: true,
-    opacity: 0.7,
+    opacity: 0.72,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     sizeAttenuation: true,
@@ -310,8 +315,9 @@ export function createStage(canvas) {
     beaconGem.position.y = 3.65 + Math.sin(elapsed * 2.1) * 0.16;
     haloRing.rotation.z += dt * 0.9;
     beam.material.opacity = (lit ? 0.075 : 0.034) + Math.sin(elapsed * 1.5) * 0.012;
-    shardMaterial.emissiveIntensity = 1.4 + Math.sin(elapsed * 3.2) * 0.35;
-    crystalLight.intensity = 38 + Math.sin(elapsed * 2.4) * 8;
+    shardMaterial.emissiveIntensity = 1.55 + Math.sin(elapsed * 3.2) * 0.35;
+    crystalLight.intensity = 48 + Math.sin(elapsed * 2.4) * 9;
+    seamLight.intensity = 22 + Math.sin(elapsed * 3.0 + 1.2) * 5;
   }
 
   function resize() {

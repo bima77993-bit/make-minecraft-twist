@@ -5,7 +5,7 @@
 // gives a stable value for any single cell, which is what scatters beaches and
 // stone seams without storing a table of choices.
 
-// A small fast hash of a 32-bit integer.
+// A small fast hash of a 32-bit integer (the lowbias32 mixer).
 function mix32(value) {
   let h = value >>> 0;
   h ^= h >>> 16;
@@ -16,12 +16,14 @@ function mix32(value) {
   return h >>> 0;
 }
 
-// A repeatable sequence of fractions in [0, 1).
+// A repeatable sequence of fractions in [0, 1). Each call advances a private
+// counter, so two generators made with the same seed stay in step.
 export function createRandom(seed) {
   let counter = 0;
+  const base = mix32(seed >>> 0);
   return function next() {
     counter += 1;
-    return mix32(mix32(seed >>> 0) + Math.imul(counter, 0x9e3779b1)) / 4294967296;
+    return mix32(base + Math.imul(counter, 0x9e3779b1)) / 4294967296;
   };
 }
 

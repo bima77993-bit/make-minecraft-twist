@@ -28,20 +28,22 @@ const CORNER_U = [0, 1, 1, 0];
 const CORNER_V = [0, 0, 1, 1];
 
 // Multipliers for the lower island. They work in linear space, where the
-// painted tiles are green-dominated, so green has to drop hard to reach violet.
-// Values above 1 are allowed: they lift a channel instead of only dimming.
+// painted tiles are green-dominated, so green has to drop to reach violet.
+// Values above 1 lift a channel instead of only dimming; the greens are kept
+// higher than a pure dye would need so the underside never disappears into the
+// dark when the sun is overhead.
 const SHADOW_TINT = {
-  1: [0.95, 0.16, 1.9],  // grass: violet meadow
-  2: [0.9, 0.24, 1.35],  // dirt: plum
-  3: [0.2, 0.82, 1.3],   // stone: teal
-  4: [0.72, 0.5, 1.45],  // wood: dusky lavender
-  5: [0.8, 0.14, 1.55],  // leaves: deep violet
-  6: [0.55, 0.4, 1.5],   // sand: pale lilac
-  8: [0.7, 0.8, 1.2],    // cloud: cool white
+  1: [1.0, 0.3, 2.0],    // grass: violet meadow
+  2: [1.0, 0.34, 1.5],   // dirt: plum
+  3: [0.34, 0.95, 1.4],  // stone: teal
+  4: [0.85, 0.62, 1.6],  // wood: dusky lavender
+  5: [0.9, 0.28, 1.7],   // leaves: deep violet
+  6: [0.7, 0.55, 1.65],  // sand: pale lilac
+  8: [0.85, 0.95, 1.3],  // cloud: cool white
 };
 
 const SUNLIT = [1, 1, 1];
-const SHADOW_DEFAULT = [0.7, 0.6, 1.3];
+const SHADOW_DEFAULT = [0.8, 0.7, 1.45];
 
 function tintFor(type, belowPlane) {
   if (!belowPlane) return SUNLIT;

@@ -69,6 +69,11 @@ export function labelOf(type) {
   return block ? block.label : 'Air';
 }
 
+// The hotbar slot (0-7) a material occupies, or -1 for air and unknown ids.
+export function hotbarSlot(type) {
+  return HOTBAR_TYPES.indexOf(type);
+}
+
 // A fresh inventory with every hotbar material at zero.
 export function emptyPack() {
   const pack = {};

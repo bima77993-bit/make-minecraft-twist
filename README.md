@@ -10,14 +10,14 @@ a portal. Built for [make.fun's Make Minecraft bounty](https://make.fun/bounty/m
 
 Two islands hang in a bright sky — a sunny green one, and an upside-down one
 beneath it holding a seam of glowing **Sky Crystals**. Walk off an edge and you do
-not fall into the void: you cross the portal, the camera rolls through a half
-turn, and you land feet-first on the island below while the world settles upside
-down around you. The HUD always says which way gravity is pulling, so there is
-never any doubt about which island has your feet.
+not simply fall into the void: you cross the portal, the camera rolls through a
+half turn over about 0.6 seconds, and you land feet-first on the island below
+while the world settles upside down around you. The HUD always shows which way
+gravity is pulling, so there is never any doubt about which island has your feet.
 
-Mine six Sky Crystals from the inverted isle's underside, carry them back up to
-the **Sky Beacon** on the sunny isle and press **E** to light it. Three lives:
-step off sideways into open sky and the void takes one.
+Mine six Sky Crystals from the inverted island's underside, carry them back up to
+the **Sky Beacon** on the sunny island and press **E** to light it. You have three
+lives: step off sideways into open sky and the void takes one.
 
 ## Play
 
@@ -48,10 +48,10 @@ Gravity is not simply negated. A 1.8-block body cannot cross the far island
 head-first: its head would hit the solid top of the island below long before its
 feet reached the underside. So when the player crosses the flipping plane, the
 game performs a hand-over: it sets the body just past the destination island
-(y = -21.5 going down, y = 8.5 coming back), mirrors the vertical velocity, drops
+(y = −21.5 going down, y = 8.5 coming back), mirrors the vertical velocity, drops
 the horizontal momentum, leashes the fall over the landing island, and rolls the
-camera 180° over about 0.6 s. The player falls the last stretch feet-first
-instead of bouncing forever in the gap.
+camera 180° smoothly. The player falls the last stretch feet-first instead of
+bouncing forever in the gap.
 
 Both islands are cut from the same wavy ellipse (one shared `rimScore`), so a
 fall from either edge always has ground under it on the other island. Blocks
@@ -76,7 +76,7 @@ fill, so the underside stays readable.
 - `game/src/game-hud.js` — DOM updates for the HUD and screens.
 - `game/src/sound-kit.js` — synthesised WebAudio cues.
 - `game/src/main.js` — run state, input, the portal hand-over and the loop.
-- `game/vendor/three.module.min.js` — vendored three.js build, with its licence beside it.
+- `game/vendor/three.module.min.js` — vendored three.js build; its MIT header is embedded in the file.
 - `screenshots/` — four real renders; the first by name is the cover.
 - `main.ts` — copies `game/` and `screenshots/` to the output and writes the dossier.
 - `serve.ts` — local play-test server for `game/`.

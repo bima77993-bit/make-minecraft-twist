@@ -47,3 +47,4 @@ const dossier = buildDossier(OUTPUT_DIR, {
 
 writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossier);
 console.log(`dossier written: ${join(OUTPUT_DIR, 'dossier.json')} (${dossier.length} bytes)`);
+console.log(`game and ${existsSync(SHOTS_DIR) ? 'screenshots' : 'no screenshots'} copied to ${OUTPUT_DIR}`);
