@@ -1,11 +1,11 @@
 // Deterministic randomness for world generation.
 //
-// The isles must come out identical on every restart, so nothing here touches
-// Math.random. A counter-based hash gives a repeatable stream, and a second hash
-// gives a stable value for any single cell, which is what scatters beaches and
-// stone seams without storing a table of choices.
+// The two islands must come out identical on every restart, so the generator
+// never calls Math.random. A counter-based hash supplies a repeatable sequence,
+// and a second hash answers a stable question for any single cell (is this a
+// beach? a crystal?), which avoids storing a table of choices.
 
-// A small fast hash of a 32-bit integer (the lowbias32 mixer).
+// The lowbias32 integer mixer: fast, avalanche-y, and identical everywhere.
 function mix32(value) {
   let h = value >>> 0;
   h ^= h >>> 16;
@@ -16,8 +16,8 @@ function mix32(value) {
   return h >>> 0;
 }
 
-// A repeatable sequence of fractions in [0, 1). Each call advances a private
-// counter, so two generators made with the same seed stay in step.
+// A repeatable stream of fractions in [0, 1). Two generators made with the same
+// seed stay in step because both advance a private counter.
 export function createRandom(seed) {
   let counter = 0;
   const base = mix32(seed >>> 0);
@@ -27,8 +27,9 @@ export function createRandom(seed) {
   };
 }
 
-// A stable fraction in [0, 1) for one integer cell and an optional salt, so a
-// cell can answer several independent questions (beach? seam? sparkle?).
+// One stable fraction in [0, 1) for an integer cell and an optional salt. The
+// same cell can therefore answer several independent questions without any
+// stored state: 0.12 might mean "beach", 0.9 "stone seam".
 export function cellNoise(x, z, salt = 0) {
   const px = Math.imul(x | 0, 0x27d4eb2d);
   const pz = Math.imul(z | 0, 0x165667b1);

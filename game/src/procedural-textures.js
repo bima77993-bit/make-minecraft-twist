@@ -1,11 +1,10 @@
-// The game's art is painted at load time into 2D canvases and handed to three.js
-// as textures. Nothing is downloaded: one 16 px tile per material is laid out in
-// a horizontal strip, sampled with nearest-neighbour filtering for a chunky
-// hand-drawn look, and two tiny helper canvases supply the soft glow sprite and
-// standalone tiles.
+// The game's art is painted into 2D canvases at load time and handed to three.js
+// as textures. Nothing is downloaded: one 16 px tile per material sits in a
+// horizontal strip, sampled with nearest-neighbour filtering for a chunky look,
+// and two small helper canvases supply the soft glow sprite and single tiles.
 //
-// Every painter is deterministic (it draws from a seeded stream), so the same
-// isles look the same on every visit.
+// Every painter draws from a seeded stream, so the islands look the same on
+// every visit and a restart is never visually different.
 
 import * as THREE from 'three';
 import { TILE_NAMES, TILE_COLUMN } from './block-catalog.js';
@@ -19,7 +18,7 @@ function paintBase(ctx, colour) {
 }
 
 function stipple(ctx, rng, palette, count, maxDot = 2) {
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < count; i += 1) {
     ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
     ctx.globalAlpha = 0.28 + rng() * 0.62;
     const dot = 1 + Math.floor(rng() * maxDot);
@@ -30,20 +29,24 @@ function stipple(ctx, rng, palette, count, maxDot = 2) {
 
 function dots(ctx, rng, colour, count, size = 2) {
   ctx.fillStyle = colour;
-  for (let i = 0; i < count; i++) {
-    ctx.fillRect(Math.floor(rng() * (TILE - size)), Math.floor(rng() * (TILE - size)), size, size);
+  for (let i = 0; i < count; i += 1) {
+    ctx.fillRect(
+      Math.floor(rng() * (TILE - size)),
+      Math.floor(rng() * (TILE - size)),
+      size,
+      size,
+    );
   }
 }
 
-// One painter per tile. Each draws a 16 x 16 swatch; the caller clips.
+// One painter per tile. Each covers a 16 x 16 swatch; the caller clips.
 const PAINTERS = {
   turfTop(ctx, rng) {
     paintBase(ctx, '#67c24a');
     stipple(ctx, rng, ['#55a93a', '#7fd85b', '#479331', '#9ae374', '#70c94f'], 180, 2);
-    // Short blades of grass keep the tile from reading as flat noise.
     ctx.strokeStyle = 'rgba(36, 92, 29, 0.5)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 12; i += 1) {
       const x = Math.floor(rng() * TILE) + 0.5;
       const y = Math.floor(rng() * TILE) + 0.5;
       ctx.beginPath();
@@ -59,7 +62,7 @@ const PAINTERS = {
     // Grass hangs over the top edge with a ragged fringe.
     ctx.fillStyle = '#67c24a';
     ctx.fillRect(0, 0, TILE, 4);
-    for (let x = 0; x < TILE; x++) {
+    for (let x = 0; x < TILE; x += 1) {
       const depth = 4 + Math.floor(rng() * 4);
       ctx.fillStyle = rng() > 0.45 ? '#67c24a' : '#55a93a';
       ctx.fillRect(x, 4, 1, depth - 4);
@@ -75,15 +78,14 @@ const PAINTERS = {
   rock(ctx, rng) {
     paintBase(ctx, '#979daa');
     stipple(ctx, rng, ['#868c98', '#a9afbb', '#7a808c', '#bcc2cc'], 200, 2);
-    // A few crooked cracks.
     ctx.strokeStyle = 'rgba(70, 76, 86, 0.5)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4; i += 1) {
       let x = Math.floor(rng() * TILE) + 0.5;
       let y = Math.floor(rng() * TILE) + 0.5;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      for (let step = 0; step < 3; step++) {
+      for (let step = 0; step < 3; step += 1) {
         x += Math.floor(rng() * 5) - 2;
         y += Math.floor(rng() * 5) - 1;
         ctx.lineTo(x, y);
@@ -177,8 +179,8 @@ function crispTexture(canvas) {
   return texture;
 }
 
-// The horizontal strip every terrain face samples, plus a helper that maps a
-// tile name to its slice of the strip in UV space.
+// The strip every terrain face samples, plus a helper mapping a tile name to its
+// slice of the strip in UV space.
 export function paintAtlas() {
   const columns = TILE_NAMES.length;
   const canvas = document.createElement('canvas');
@@ -198,12 +200,15 @@ export function paintAtlas() {
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
 
+  // Inset each UV slice by a hair: at nearest filtering this avoids sampling a
+  // neighbouring tile when a face's coordinate lands exactly on the seam.
   const slice = (name) => {
-    // Inset the UV slice by a hair: at nearest filtering this avoids sampling a
-    // neighbouring tile on a face whose texture coordinate lands on the seam.
     const column = TILE_COLUMN.get(name) ?? 0;
     const inset = 0.0008;
-    return { left: column / columns + inset, right: (column + 1) / columns - inset };
+    return {
+      left: column / columns + inset,
+      right: (column + 1) / columns - inset,
+    };
   };
 
   return { texture, columns, slice };

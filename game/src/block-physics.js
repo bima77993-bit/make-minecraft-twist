@@ -1,7 +1,7 @@
 // Movement for a box-shaped body in a block world.
 //
 // Each axis is advanced and resolved on its own, which is cheap, stable, and
-// lets the player stand on one block while their body overhangs the edge. The
+// lets the player stand on one block while the body overhangs the edge. The
 // contact end of the body is pos.y: the feet while gravity pulls down, and also
 // the feet while gravity pulls up. In the second case the body hangs below that
 // point, so pos.y is the body's high end and its head is at pos.y - height.
@@ -37,9 +37,9 @@ function solidsUnder(world, box) {
   const y1 = Math.floor(box.maxY - 1e-6);
   const z0 = Math.floor(box.minZ);
   const z1 = Math.floor(box.maxZ - 1e-6);
-  for (let x = x0; x <= x1; x++) {
-    for (let y = y0; y <= y1; y++) {
-      for (let z = z0; z <= z1; z++) {
+  for (let x = x0; x <= x1; x += 1) {
+    for (let y = y0; y <= y1; y += 1) {
+      for (let z = z0; z <= z1; z += 1) {
         if (world.isSolid(x, y, z)) found.push({ x, y, z });
       }
     }

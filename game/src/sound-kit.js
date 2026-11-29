@@ -77,6 +77,17 @@ export function createSoundKit() {
     deny() {
       sweep(170, 95, 0.14, 'square', 0.08);
     },
+    // A dry, low creak while the warning tile blinks.
+    crack() {
+      sweep(96, 58, 0.26, 'square', 0.045);
+      sweep(150, 90, 0.18, 'triangle', 0.04, 0.06);
+    },
+    // The column letting go: a low thud with a few falling chips.
+    crumble() {
+      sweep(120, 34, 0.46, 'sawtooth', 0.1);
+      sweep(300, 70, 0.22, 'square', 0.05, 0.04);
+      sweep(640, 180, 0.16, 'triangle', 0.035, 0.1);
+    },
     win() {
       [523, 659, 784, 1047, 1319].forEach((note, index) => {
         sweep(note, note, 0.24, 'triangle', 0.1, index * 0.12);

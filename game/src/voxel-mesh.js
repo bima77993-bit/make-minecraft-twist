@@ -4,8 +4,8 @@
 // a few thousand triangles instead of one cube per block.
 //
 // Each vertex also carries a tint. Blocks below the crossing plane are pushed
-// toward violet and teal, which is what gives the inverted isle its own palette
-// while the eight mineable materials stay exactly the same.
+// toward violet and teal, which gives the inverted isle its own palette while
+// the eight mineable materials stay exactly the same.
 
 import * as THREE from 'three';
 import { CRYSTAL, tileFor } from './block-catalog.js';
@@ -29,9 +29,9 @@ const CORNER_V = [0, 0, 1, 1];
 
 // Multipliers for the lower island. They work in linear space, where the
 // painted tiles are green-dominated, so green has to drop to reach violet.
-// Values above 1 lift a channel instead of only dimming; the greens are kept
-// higher than a pure dye would need so the underside never disappears into the
-// dark when the sun is overhead.
+// Values above 1 lift a channel instead of only dimming; the greens stay higher
+// than a pure dye would need so the underside never disappears into the dark
+// when the sun is overhead.
 const SHADOW_TINT = {
   1: [1.0, 0.3, 2.0],    // grass: violet meadow
   2: [1.0, 0.34, 1.5],   // dirt: plum
@@ -70,7 +70,7 @@ export function buildTerrainGeometry(world, atlas) {
       const slice = atlas.slice(tileFor(type, ny));
       const start = positions.length / 3;
 
-      for (let corner = 0; corner < 4; corner++) {
+      for (let corner = 0; corner < 4; corner += 1) {
         const cu = CORNER_U[corner];
         const cv = CORNER_V[corner];
         positions.push(
@@ -97,7 +97,7 @@ export function buildTerrainGeometry(world, atlas) {
   return geometry;
 }
 
-// Centre points of every crystal block in the world, mined or placed alike.
+// Centre points of every crystal block in the world, natural or placed.
 export function crystalCentres(world) {
   const centres = [];
   for (const [packed, type] of world.cells) {

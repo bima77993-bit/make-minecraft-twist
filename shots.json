@@ -1,18 +1,18 @@
 [
   {
     "name": "1-cover.jpg",
-    "scene": "the twist at its clearest: a free camera hangs below both isles, showing the sunny meadow and lit beacon above the gap and the inverted isle's violet underside with its glowing teal Sky Crystal seam below it"
+    "scene": "the v2 twist in one frame: a free camera low under both isles, the sunny meadow and its beacon above the gap, the inverted isle's violet underside below, and the HUD showing FLIP IN 3 with BRACE FOR THE FLIP about to fire"
   },
   {
     "name": "2-title.jpg",
-    "scene": "title screen: SKYFLIP ISLES, the subtitle, the full control list and the Click to Play button over the two isles turning slowly in a bright sky"
+    "scene": "title screen: SKYFLIP ISLES, the auto-flip note (first at 0:10, then every 17s), the full control list and the Click to Play button over the two isles turning in a bright sky"
   },
   {
     "name": "3-play.jpg",
-    "scene": "mid-run on the inverted isle: the HUD reads GRAVITY: UP with the crystal counter at 2/6, the full eight-slot hotbar is visible, and the player is aiming at a glowing Sky Crystal in the violet rock"
+    "scene": "mid-run under the inverted isle: the live checklist reads GEMS 2/6 and BEACON DORMANT, GRAVITY: UP, the eight-slot hotbar is visible, glowing Sky Crystals sit in the violet rock and the warning banner marks a crumbling column"
   },
   {
     "name": "4-win.jpg",
-    "scene": "victory screen: You lit the Beacon! with 6/6 Sky Crystals carried, three lives left and the run time, over the lit beacon on the sunny isle, with the Play Again button"
+    "scene": "victory screen: You lit the Beacon! with 6/6 Sky Crystals carried, lives left and the run time, over the lit beacon on the sunny isle, with the Play Again button"
   }
 ]

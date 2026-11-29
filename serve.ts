@@ -3,7 +3,8 @@
 //   node serve.ts --port 8902
 //
 // It serves files from game/ and refuses anything outside it. This is a
-// development helper: the game itself needs no server-side behaviour.
+// development helper: the game itself needs no server-side behaviour, no
+// database and no network access.
 
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -52,6 +53,11 @@ function resolveInsideGame(urlPath) {
 }
 
 const server = createServer((request, response) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { allow: 'GET, HEAD' }).end('method not allowed');
+    return;
+  }
+
   const url = new URL(request.url ?? '/', 'http://localhost');
   const file = resolveInsideGame(url.pathname);
   if (!file) {

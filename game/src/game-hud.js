@@ -1,6 +1,7 @@
-// The DOM layer: hotbar, counters, gravity badge, toasts and the title and end
-// screens. It remembers the last values it wrote, so a per-frame update only
-// touches the document when something actually changed.
+// The DOM layer: checklist, hotbar, counters, gravity badge, flip countdown,
+// warnings, toasts and the title and end screens. It remembers the last values
+// it wrote, so a per-frame update only touches the document when something
+// actually changed.
 
 import { BLOCK_TYPES, HOTBAR_TYPES, hotbarSlot } from './block-catalog.js';
 import { CRYSTALS_TO_WIN, START_LIVES } from './settings.js';
@@ -44,13 +45,18 @@ export function createHud() {
     hud: byId('hud'),
     crystals: byId('crystal-count'),
     hearts: byId('hearts'),
+    beaconCheck: byId('beacon-check'),
+    beaconWord: byId('beacon-word'),
     gravityBadge: byId('gravity-badge'),
     gravityArrow: byId('gravity-arrow'),
     gravityWord: byId('gravity-word'),
     selectedName: byId('selected-name'),
-    objective: byId('objective'),
     toast: byId('toast'),
     timer: byId('run-timer'),
+    flipClock: byId('flip-clock'),
+    flipPanel: byId('flip-panel'),
+    brace: byId('brace'),
+    hazard: byId('hazard'),
     flipFlash: byId('flip-flash'),
     title: byId('title-screen'),
     play: byId('play-button'),
@@ -61,7 +67,17 @@ export function createHud() {
     pause: byId('pause-screen'),
   };
 
-  const shown = { crystals: -1, lives: -1, selected: -1, gravity: '', counts: new Map() };
+  const shown = {
+    crystals: -1,
+    lives: -1,
+    selected: -1,
+    gravity: '',
+    beacon: '',
+    flipIn: -1,
+    brace: null,
+    hazard: null,
+    counts: new Map(),
+  };
   let toastTimer = 0;
   let flashTimer = 0;
 
@@ -89,9 +105,13 @@ export function createHud() {
     flashTimer = setTimeout(() => el.flipFlash.classList.remove('active'), 700);
   }
 
+  function setVisible(node, visible) {
+    node.classList.toggle('hidden', !visible);
+  }
+
   function render(state) {
-    // The counter never reads past the goal, even if the player mines more of
-    // the seam than the beacon needs.
+    // The counter never reads past the goal, even if the player collects more
+    // of the seam than the beacon needs.
     const carried = Math.min(state.crystals, CRYSTALS_TO_WIN);
     if (carried !== shown.crystals) {
       shown.crystals = carried;
@@ -111,9 +131,31 @@ export function createHud() {
       el.gravityWord.textContent = up ? 'GRAVITY: UP' : 'GRAVITY: DOWN';
       el.gravityBadge.classList.toggle('up', up);
       el.gravityBadge.classList.toggle('down', !up);
-      el.objective.textContent = up
-        ? 'Under the inverted isle · step off an edge to flip back up'
-        : 'Mine 6 Sky Crystals below · light the Beacon with E';
+    }
+
+    if (state.beacon !== shown.beacon) {
+      shown.beacon = state.beacon;
+      el.beaconWord.textContent = state.beacon;
+      el.beaconCheck.classList.toggle('dormant', state.beacon === 'DORMANT');
+      el.beaconCheck.classList.toggle('ready', state.beacon === 'READY');
+      el.beaconCheck.classList.toggle('lit', state.beacon === 'LIT');
+    }
+
+    const flipIn = Math.max(0, Math.ceil(state.flipIn));
+    if (flipIn !== shown.flipIn) {
+      shown.flipIn = flipIn;
+      el.flipClock.textContent = `FLIP IN ${flipIn}`;
+      el.flipClock.classList.toggle('soon', flipIn <= 3);
+    }
+
+    if (state.brace !== shown.brace) {
+      shown.brace = state.brace;
+      setVisible(el.brace, state.brace);
+    }
+
+    if (state.hazard !== shown.hazard) {
+      shown.hazard = state.hazard;
+      setVisible(el.hazard, state.hazard);
     }
 
     if (state.selected !== shown.selected) {
@@ -144,6 +186,9 @@ export function createHud() {
     el.title.classList.add('hidden');
     el.hud.classList.remove('hidden');
     el.pause.classList.add('hidden');
+    shown.flipIn = -1;
+    shown.brace = null;
+    shown.hazard = null;
   }
 
   function showEnd(won, detail) {

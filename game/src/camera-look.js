@@ -1,9 +1,9 @@
 // Camera orientation as three scalars: yaw, pitch and roll.
 //
-// Yaw and pitch steer the view; roll is the smooth half turn that comes with a
+// Yaw and pitch steer the view; roll is the smooth half turn that arrives with a
 // gravity flip. Keeping them as scalars makes the roll animation (and its undo)
 // trivial, and lets the eye slide from one end of the body to the other as the
-// roll passes 90 degrees, so the view never jumps during the hand-over.
+// roll passes 90 degrees, so the view never jumps during the portal hand-over.
 
 import * as THREE from 'three';
 import { BODY, VIEW } from './settings.js';
@@ -26,7 +26,11 @@ export function viewQuaternion(player, out = new THREE.Quaternion()) {
 // with a half roll that direction points at the world's floor, so the eye hangs
 // below the contact point and the player is properly upside down.
 export function eyePoint(player, out = new THREE.Vector3()) {
-  return out.set(player.pos.x, player.pos.y + Math.cos(player.roll) * BODY.eye, player.pos.z);
+  return out.set(
+    player.pos.x,
+    player.pos.y + Math.cos(player.roll) * BODY.eye,
+    player.pos.z,
+  );
 }
 
 // Mouse or arrow-key look. Upside down the screen's up is the world's down, so
@@ -39,8 +43,8 @@ export function lookBy(player, dx, dy) {
 }
 
 // Point the view at a world position with a chosen screen-up vector, then read
-// the orientation back into yaw/pitch/roll so normal look keeps working. Used to
-// frame screenshots and to settle the view after a respawn.
+// the orientation back into yaw/pitch/roll so normal look keeps working. Used
+// to frame screenshots and to settle the view after a respawn.
 export function aimAt(player, target, up = worldUp) {
   const eye = eyePoint(player);
   const matrix = new THREE.Matrix4().lookAt(eye, target, up);
@@ -50,8 +54,8 @@ export function aimAt(player, target, up = worldUp) {
   player.pitch = Math.asin(Math.max(-1, Math.min(1, forward.y)));
   player.yaw = Math.atan2(-forward.x, -forward.z);
 
-  // Roll is the angle between the wanted screen-up and the unrolled camera's up,
-  // measured around the view direction.
+  // Roll is the angle between the wanted screen-up and the unrolled camera's
+  // up, measured around the view direction.
   levelOrientation.set(player.pitch, player.yaw, 0, 'YXZ');
   levelUp.set(0, 1, 0).applyEuler(levelOrientation);
   tiltedUp.set(0, 1, 0).applyQuaternion(quat);
@@ -70,11 +74,17 @@ export function groundBasis(player) {
   ahead.y = 0;
   right.y = 0;
 
-  if (ahead.lengthSq() < 1e-6) ahead.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  else ahead.normalize();
+  if (ahead.lengthSq() < 1e-6) {
+    ahead.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  } else {
+    ahead.normalize();
+  }
 
-  if (right.lengthSq() < 1e-6) right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-  else right.normalize();
+  if (right.lengthSq() < 1e-6) {
+    right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  } else {
+    right.normalize();
+  }
 
   return { forward: ahead, right };
 }

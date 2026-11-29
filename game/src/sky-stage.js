@@ -1,8 +1,9 @@
 // The visual stage: one renderer, one scene, one camera.
 //
-// It owns the sky gradient, the sun, the cloud ring, the Sky Beacon and the two
-// world meshes (terrain plus glowing crystals). Game logic never touches
-// three.js: it asks this module to rebuild the world view.
+// It owns the sky gradient, the sun, the drifting cloud ring, the Sky Beacon,
+// the two world meshes (terrain plus glowing crystals) and the blinking overlay
+// that warns a tile is about to fall into the void. Game logic never touches
+// three.js: it asks this module to rebuild the world view or to mark a column.
 //
 // The lighting is deliberately generous from below. The inverted isle's walking
 // surface faces the world's floor, where a sun overhead would leave it in
@@ -43,7 +44,12 @@ export function createStage(canvas) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xc4e6f7, 115, 300);
 
-  const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 620);
+  const camera = new THREE.PerspectiveCamera(
+    74,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    620,
+  );
   camera.rotation.order = 'YXZ';
 
   // Sky dome, painted as a vertical gradient instead of downloading an image.
@@ -121,8 +127,8 @@ export function createStage(canvas) {
   const cloudField = new THREE.InstancedMesh(cloudGeometry, cloudMaterial, CLOUD_COUNT);
   cloudField.frustumCulled = false;
   const clouds = [];
-  for (let i = 0; i < CLOUD_COUNT; i++) {
-    // A wide ring well outside the isles: scenery, never a platform in the way.
+  for (let i = 0; i < CLOUD_COUNT; i += 1) {
+    // A wide ring well outside the islands: scenery, never a platform in the way.
     const angle = (i / CLOUD_COUNT) * Math.PI * 2 + 0.4;
     const radius = 76 + ((i * 11) % 34);
     clouds.push({
@@ -284,6 +290,48 @@ export function createStage(canvas) {
     scene.add(bloom);
   }
 
+  // --- Decay warning overlay ---------------------------------------------
+  // A hot additive shell over the cells that are blinking. It is a warning, not
+  // a block: the terrain underneath is unchanged until the column is removed.
+  const crackGeometry = new THREE.BoxGeometry(1.06, 1.06, 1.06);
+  const crackMaterial = new THREE.MeshBasicMaterial({
+    color: 0xff5f7f,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const crackField = new THREE.InstancedMesh(crackGeometry, crackMaterial, 16);
+  crackField.count = 0;
+  crackField.frustumCulled = false;
+  scene.add(crackField);
+
+  const crackLight = new THREE.PointLight(0xff6a5a, 0, 12, 1.6);
+  crackLight.visible = false;
+  scene.add(crackLight);
+
+  let crackCells = [];
+  const crackMatrix = new THREE.Matrix4();
+
+  function setCrackCells(cells) {
+    crackCells = cells.slice(0, 16);
+    crackCells.forEach((cell, index) => {
+      crackMatrix.makeTranslation(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
+      crackField.setMatrixAt(index, crackMatrix);
+    });
+    crackField.count = crackCells.length;
+    crackField.instanceMatrix.needsUpdate = true;
+
+    if (crackCells.length > 0) {
+      const first = crackCells[0];
+      crackLight.position.set(first.x + 0.5, first.y + 0.5, first.z + 0.5);
+      crackLight.visible = true;
+    } else {
+      crackLight.visible = false;
+      crackLight.intensity = 0;
+    }
+  }
+
   // On victory the beacon burns brighter and its beam widens.
   let lit = false;
   function setBeaconLit(value) {
@@ -318,6 +366,11 @@ export function createStage(canvas) {
     shardMaterial.emissiveIntensity = 1.55 + Math.sin(elapsed * 3.2) * 0.35;
     crystalLight.intensity = 48 + Math.sin(elapsed * 2.4) * 9;
     seamLight.intensity = 22 + Math.sin(elapsed * 3.0 + 1.2) * 5;
+
+    // A hard, fast pulse is what makes a warning tile read as "about to go".
+    const beat = 0.5 + 0.5 * Math.sin(elapsed * 11);
+    crackMaterial.opacity = 0.2 + beat * 0.5;
+    if (crackCells.length > 0) crackLight.intensity = 5 + beat * 13;
   }
 
   function resize() {
@@ -335,12 +388,14 @@ export function createStage(canvas) {
     beaconGem,
     refreshWorld,
     setBeaconLit,
+    setCrackCells,
     animate,
     render: () => renderer.render(scene, camera),
     stats: () => ({
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       crystals: crystalCount,
+      cracks: crackCells.length,
     }),
   };
 }

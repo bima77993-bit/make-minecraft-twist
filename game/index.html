@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Skyflip Isles: a first-person voxel sandbox where gravity flips at the sky's midpoint.">
+<meta name="description" content="Skyflip Isles: a first-person voxel sandbox where the sky turns over and gravity pulls you to the island below.">
 <title>Skyflip Isles — gravity flips, so you fall UP</title>
 <link rel="icon" href="data:,">
 <style>
@@ -12,6 +12,7 @@
     --gold: #ffd166;
     --violet: #c39bff;
     --teal: #6ff3e4;
+    --rose: #ff7b96;
     --panel: rgba(10, 18, 42, 0.78);
     --line: rgba(160, 200, 255, 0.28);
   }
@@ -44,17 +45,17 @@
     justify-content: flex-start;
     padding-left: 5vw;
     background:
-      radial-gradient(120% 95% at 22% 45%, rgba(3, 6, 18, 0.5), rgba(3, 6, 18, 0) 62%),
-      linear-gradient(180deg, rgba(12, 20, 48, 0.06), rgba(5, 9, 24, 0.28));
+      radial-gradient(120% 95% at 22% 45%, rgba(3, 6, 18, 0.52), rgba(3, 6, 18, 0) 62%),
+      linear-gradient(180deg, rgba(12, 20, 48, 0.06), rgba(5, 9, 24, 0.3));
   }
   .card {
-    width: min(640px, 96vw);
+    width: min(660px, 96vw);
     max-height: 96vh;
     overflow: auto;
-    padding: 30px 36px 26px;
+    padding: 28px 36px 24px;
     border-radius: 26px;
     text-align: center;
-    background: linear-gradient(165deg, rgba(22, 32, 76, 0.95), rgba(8, 12, 32, 0.94));
+    background: linear-gradient(165deg, rgba(22, 32, 76, 0.95), rgba(8, 12, 32, 0.95));
     border: 1px solid var(--line);
     box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
@@ -67,27 +68,53 @@
   }
   h1.title {
     margin: 0;
-    font-size: clamp(42px, 7.4vw, 78px);
+    font-size: clamp(42px, 7.2vw, 76px);
     line-height: 0.98;
     letter-spacing: 5px;
     text-shadow: 0 5px 0 #26439a, 0 18px 44px rgba(0, 0, 0, 0.6);
   }
-  h1.title .tail { color: var(--violet); text-shadow: 0 5px 0 #4a2a94, 0 18px 44px rgba(0, 0, 0, 0.6); }
+  h1.title .tail {
+    color: var(--violet);
+    text-shadow: 0 5px 0 #4a2a94, 0 18px 44px rgba(0, 0, 0, 0.6);
+  }
   .subtitle {
-    margin: 15px auto 20px;
-    max-width: 590px;
-    font-size: 17px;
+    margin: 14px auto 12px;
+    max-width: 600px;
+    font-size: 16.5px;
     line-height: 1.5;
     color: #dceaff;
   }
   .subtitle b { color: var(--teal); }
+  .flip-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 auto 18px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    color: #ffe6a8;
+    background: rgba(255, 178, 60, 0.13);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+  }
+  .flip-note .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 10px var(--gold);
+    animation: blink 1.1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
   .keylist {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px 24px;
     max-width: 660px;
-    margin: 0 auto 22px;
-    padding: 15px 20px;
+    margin: 0 auto 20px;
+    padding: 14px 20px;
     border-radius: 14px;
     background: rgba(0, 0, 0, 0.26);
     border: 1px solid rgba(255, 255, 255, 0.09);
@@ -111,66 +138,204 @@
   }
   .big-button:hover { filter: brightness(1.06); }
   .big-button:active { transform: translateY(4px); box-shadow: 0 3px 0 #b97f00; }
-  .footnote { margin: 15px 0 0; font-size: 12px; color: #93abce; }
+  .footnote { margin: 14px 0 0; font-size: 12px; color: #93abce; }
 
   /* -------------------------------- HUD -------------------------------- */
-  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7); }
-  #status { position: absolute; top: 14px; left: 16px; display: flex; flex-direction: column; gap: 5px; font-weight: 800; font-size: 19px; }
-  #crystal-line { color: #e5ccff; }
-  #crystal-line .gem { color: #c69dff; }
-  #hearts { color: #ff7088; letter-spacing: 3px; font-size: 21px; }
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+  }
+  #status {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  #checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(8, 14, 34, 0.62);
+    border: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+  }
+  .check { display: flex; align-items: center; gap: 8px; }
+  .check .tick { font-size: 13px; opacity: 0.95; }
+  #gem-check { color: #e5ccff; }
+  #gem-check .tick { color: #c69dff; }
+  #beacon-check { font-size: 13px; letter-spacing: 0.9px; }
+  #beacon-check.dormant { color: #93a6c8; }
+  #beacon-check.ready { color: #8ff7e5; }
+  #beacon-check.ready .tick { color: #6ff3e4; animation: blink 0.9s ease-in-out infinite; }
+  #beacon-check.lit { color: var(--gold); }
+  #beacon-check.lit .tick { color: var(--gold); }
+  #hearts { color: #ff7088; letter-spacing: 3px; font-size: 21px; padding-left: 2px; }
+
+  #flip-panel {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  #flip-clock {
+    padding: 7px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    color: #bfe8ff;
+    background: rgba(8, 14, 34, 0.66);
+    border: 1px solid var(--line);
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  #flip-clock.soon {
+    color: #ffe0a3;
+    border-color: rgba(255, 209, 102, 0.7);
+    background: rgba(62, 35, 8, 0.8);
+    animation: clockbeat 0.55s ease-in-out infinite alternate;
+  }
+  @keyframes clockbeat { from { transform: scale(1); } to { transform: scale(1.06); } }
+  #hazard {
+    padding: 5px 13px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #ffb3af;
+    background: rgba(70, 8, 16, 0.82);
+    border: 1px solid rgba(255, 108, 100, 0.6);
+    animation: blink 0.6s ease-in-out infinite;
+  }
+  #brace {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 26px;
+    border-radius: 14px;
+    font-size: clamp(20px, 3.6vw, 34px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    color: #fff2c9;
+    background: rgba(42, 12, 4, 0.78);
+    border: 2px solid rgba(255, 176, 64, 0.8);
+    box-shadow: 0 0 36px rgba(255, 151, 42, 0.45);
+    animation: bracePulse 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes bracePulse {
+    from { opacity: 0.72; transform: translateX(-50%) scale(0.985); }
+    to { opacity: 1; transform: translateX(-50%) scale(1.025); }
+  }
   #gravity-badge {
-    position: absolute; top: 14px; right: 16px;
-    display: flex; align-items: center; gap: 9px;
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
     padding: 8px 16px 8px 12px;
     border-radius: 12px;
-    font-size: 16px; font-weight: 900; letter-spacing: 1px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1px;
     background: rgba(8, 14, 34, 0.66);
     border: 1px solid var(--line);
     transition: color 0.25s, border-color 0.25s, background 0.25s;
   }
   #gravity-badge.down { color: #92e6ff; border-color: rgba(146, 230, 255, 0.45); }
-  #gravity-badge.up { color: #ffaef4; border-color: rgba(255, 174, 244, 0.55); background: rgba(38, 10, 48, 0.7); }
+  #gravity-badge.up {
+    color: #ffaef4;
+    border-color: rgba(255, 174, 244, 0.55);
+    background: rgba(38, 10, 48, 0.7);
+  }
   #gravity-arrow { font-size: 24px; line-height: 1; animation: bob 1.6s ease-in-out infinite; }
   @keyframes bob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
   #run-timer {
-    position: absolute; top: 62px; right: 16px;
-    padding: 4px 12px; border-radius: 8px;
-    font-size: 14px; font-weight: 700; color: #d3e3ff;
+    position: absolute;
+    top: 64px;
+    right: 16px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #d3e3ff;
     background: rgba(8, 14, 34, 0.45);
   }
-  #objective {
-    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-    max-width: 46vw;
-    padding: 7px 18px; border-radius: 999px;
-    font-size: 13.5px; font-weight: 700;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    background: rgba(8, 14, 34, 0.6);
-    border: 1px solid var(--line);
+  #crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    transform: translate(-50%, -50%);
+    opacity: 0.92;
   }
-  #crosshair { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); opacity: 0.92; }
-  #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.8); }
+  #crosshair::before, #crosshair::after {
+    content: "";
+    position: absolute;
+    background: #fff;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  }
   #crosshair::before { left: 9px; top: 2px; width: 2px; height: 16px; }
   #crosshair::after { top: 9px; left: 2px; width: 16px; height: 2px; }
   #toast {
-    position: absolute; top: 22%; left: 50%; transform: translate(-50%, -8px);
-    max-width: 76vw; padding: 11px 22px; border-radius: 12px;
-    text-align: center; font-size: 18px; font-weight: 800;
-    background: rgba(10, 16, 38, 0.86);
+    position: absolute;
+    top: 21%;
+    left: 50%;
+    transform: translate(-50%, -8px);
+    max-width: 78vw;
+    padding: 11px 22px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    background: rgba(10, 16, 38, 0.88);
     border: 1px solid rgba(180, 210, 255, 0.22);
     opacity: 0;
     transition: opacity 0.22s, transform 0.22s;
   }
   #toast.visible { opacity: 1; transform: translate(-50%, 0); }
   #selected-name {
-    position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
-    font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #ffe6a8;
+    position: absolute;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffe6a8;
   }
-  #hotbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  #hotbar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+  }
   .slot {
     position: relative;
-    width: 62px; height: 62px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    width: 62px;
+    height: 62px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
     border-radius: 10px;
     border: 2px solid rgba(255, 255, 255, 0.32);
     background: rgba(8, 14, 34, 0.62);
@@ -187,16 +352,25 @@
   .slot-name { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; opacity: 0.9; white-space: nowrap; }
   .slot-count { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 900; color: var(--gold); }
   #help {
-    position: absolute; right: 16px; bottom: 16px;
-    font-size: 11px; line-height: 1.7; text-align: right;
-    color: #dfeaff; opacity: 0.82;
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    font-size: 11px;
+    line-height: 1.7;
+    text-align: right;
+    color: #dfeaff;
+    opacity: 0.82;
   }
   #help b { color: #ffe1a1; }
 
   /* The wash that covers the portal hand-over: a violet/teal bloom that fades
      out over three quarters of a second, timed with the camera roll. */
   #flip-flash {
-    position: fixed; inset: 0; z-index: 18; pointer-events: none; opacity: 0;
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    pointer-events: none;
+    opacity: 0;
     background:
       radial-gradient(70% 60% at 50% 50%, rgba(255, 255, 255, 0.9), rgba(179, 124, 255, 0.45) 32%, rgba(111, 243, 228, 0.22) 58%, rgba(0, 0, 0, 0) 80%);
     mix-blend-mode: screen;
@@ -211,11 +385,11 @@
   /* ----------------------------- end screens ----------------------------- */
   #end-screen {
     background:
-      radial-gradient(80% 70% at 50% 45%, rgba(5, 9, 24, 0.3), rgba(5, 9, 24, 0.64)),
-      rgba(5, 9, 24, 0.34);
+      radial-gradient(80% 70% at 50% 45%, rgba(5, 9, 24, 0.25), rgba(5, 9, 24, 0.62)),
+      rgba(5, 9, 24, 0.3);
   }
   .end-card {
-    width: min(590px, 94vw);
+    width: min(600px, 94vw);
     padding: 38px 36px;
     border-radius: 22px;
     text-align: center;
@@ -228,8 +402,13 @@
   #end-title.lost { color: #ff8296; text-shadow: 0 0 26px rgba(255, 90, 120, 0.35); }
   #end-text { margin: 0 0 24px; font-size: 16.5px; line-height: 1.55; color: #dbe9ff; }
   #end-button {
-    font: inherit; font-size: 19px; font-weight: 800;
-    padding: 12px 38px; border: 0; border-radius: 12px; cursor: pointer;
+    font: inherit;
+    font-size: 19px;
+    font-weight: 800;
+    padding: 12px 38px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
     color: #3a2500;
     background: linear-gradient(180deg, #ffe28c, #ffb703);
     box-shadow: 0 6px 0 #b97f00;
@@ -244,9 +423,10 @@
   }
   @media (max-width: 760px) {
     .keylist { grid-template-columns: 1fr; }
-    #help, #objective { display: none; }
+    #help { display: none; }
     .slot { width: 48px; height: 54px; }
     .slot-name { display: none; }
+    #brace { font-size: 18px; letter-spacing: 2px; }
   }
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -256,15 +436,26 @@
 
 <div id="hud" class="hidden">
   <div id="status">
-    <div id="crystal-line"><span class="gem">◆</span> Sky Crystals <span id="crystal-count">0</span>/6</div>
+    <div id="checklist">
+      <div id="gem-check" class="check"><span class="tick">◆</span> GEMS <span id="crystal-count">0</span>/6</div>
+      <div id="beacon-check" class="check dormant"><span class="tick">▲</span> BEACON: <span id="beacon-word">DORMANT</span></div>
+    </div>
     <div id="hearts">♥♥♥</div>
   </div>
-  <div id="objective">Mine 6 Sky Crystals on the inverted isle · carry them to the Beacon · E to light it</div>
+
+  <div id="flip-panel">
+    <div id="flip-clock">FLIP IN 10</div>
+    <div id="hazard" class="hidden">ISLE CRUMBLING — MOVE</div>
+  </div>
+
+  <div id="brace" class="hidden">BRACE FOR THE FLIP</div>
+
   <div id="gravity-badge" class="down">
     <span id="gravity-arrow">↓</span>
     <span id="gravity-word">GRAVITY: DOWN</span>
   </div>
   <div id="run-timer">0:00</div>
+
   <div id="crosshair"></div>
   <div id="toast"></div>
   <div id="selected-name">Grass</div>
@@ -272,7 +463,8 @@
   <div id="help">
     <b>WASD</b> move · <b>Mouse</b> look · <b>Space</b> jump<br>
     <b>Left-click</b> mine · <b>Right-click</b> place · <b>1–8</b> block<br>
-    <b>E</b> beacon · <b>Esc</b> release pointer · <b>R</b> restart on the end screen
+    <b>E</b> beacon · <b>Esc</b> release pointer · <b>R</b> restart<br>
+    The sky flips on its own: first at 0:10, then every 17s.
   </div>
 </div>
 
@@ -282,7 +474,8 @@
   <div class="card">
     <p class="kicker">A voxel sandbox with its gravity bent</p>
     <h1 class="title">SKY<span class="tail">FLIP</span> ISLES</h1>
-    <p class="subtitle">Gravity flips — <b>fall UP</b> to the island below. Step off an edge and the sky turns over: you drop onto the upside-down isle hanging beneath the sunny one.</p>
+    <p class="subtitle">Gravity flips — <b>fall UP</b> to the island below. The sky turns over on its own: the first flip arrives at 0:10, then every 17 seconds. Stand still and the isle starts to crumble.</p>
+    <div class="flip-note"><span class="dot"></span> AUTO-FLIP · FIRST AT 0:10 · THEN EVERY 17s</div>
     <div class="keylist">
       <div><b>W A S D</b> — walk</div>
       <div><b>Mouse</b> — look (click to capture)</div>
@@ -294,7 +487,7 @@
       <div><b>Esc / R</b> — release pointer / restart</div>
     </div>
     <button id="play-button" class="big-button">Click to Play</button>
-    <p class="footnote">Three lives. Fall out of the isles sideways and the void takes one.</p>
+    <p class="footnote">Three lives. Six Sky Crystals. One Beacon. The void takes a life when you fall out of the isles sideways — and the floor is not staying put.</p>
   </div>
 </div>
 
