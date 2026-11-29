@@ -1,1 +1,18 @@
-[{"name":"1-cover.jpg","query":"?autostart=1"},{"name":"2-title.jpg","query":""},{"name":"3-lower.jpg","query":"?autostart=1"},{"name":"4-victory.jpg","query":"?autostart=1"}]
+[
+  {
+    "name": "1-cover.jpg",
+    "scene": "just after flipping: the player hangs under the inverted isle among glowing Sky Crystals, gravity UP in the HUD, the sunny isle and its beacon overhead"
+  },
+  {
+    "name": "2-title.jpg",
+    "scene": "title screen with SKYFLIP ISLES, the subtitle, the control list and the Click to Play button over the slowly orbiting isles"
+  },
+  {
+    "name": "3-play.jpg",
+    "scene": "standing on the sunny isle beside the Sky Beacon, with a mined hole and a freshly placed block, full hotbar, crystals counter and gravity DOWN"
+  },
+  {
+    "name": "4-win.jpg",
+    "scene": "victory screen: You lit the Beacon! with the run time, crystals carried and Play Again."
+  }
+]

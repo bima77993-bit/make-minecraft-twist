@@ -1,35 +1,83 @@
 # Skyflip Isles
 
-[![make.fun](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01)
-[![rank](https://make.fun/badge/make-minecraft-01/bima77993-bit/make-minecraft-twist/rank.svg)](https://make.fun/bounty/make-minecraft-01)
-[![reward](https://make.fun/badge/make-minecraft-01/bima77993-bit/make-minecraft-twist/reward.svg)](https://make.fun/bounty/make-minecraft-01)
+[![Make Minecraft](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01)
+[![Rank](https://make.fun/badge/make-minecraft-01/bima77993-bit/make-minecraft-twist/rank.svg)](https://make.fun/bounty/make-minecraft-01)
+[![Reward](https://make.fun/badge/make-minecraft-01/bima77993-bit/make-minecraft-twist/reward.svg)](https://make.fun/bounty/make-minecraft-01)
 
-A voxel sandbox with a twist, built for [make.fun's Make Minecraft bounty](https://make.fun/bounty/make-minecraft-01).
+A first-person voxel sandbox with one rule of the genre bent: gravity always
+pulls toward the nearest island, and the plane halfway between the two islands
+is a portal. Built for [make.fun's Make Minecraft bounty](https://make.fun/bounty/make-minecraft-01).
 
-**The twist: gravity flips.** Gravity always pulls toward the nearest island's
-surface. Walk off the edge of the upper island and you fall **UP**, landing on
-the upside-down island below it — and back again. Mine, build, and explore both
-sides of the sky.
+Two islands hang in a bright sky: a sunny green one, and an upside-down one
+below it holding a seam of glowing **Sky Crystals**. Walk off an edge and you
+do not fall into the void — you flip over, drop *up* onto the island below, and
+land feet-first while the camera rolls through the half turn. The HUD always
+says which way gravity is pulling, so you are never lost about which island has
+your feet.
 
-## How to play
+Mine six Sky Crystals out of the inverted island's underside, carry them back up
+to the **Sky Beacon** on the sunny island and press **E** to light it. Three
+lives; step off sideways into space and the void takes one.
 
-- **WASD** move · **Mouse** look (click to lock the pointer) · **Space** jump
-- **Left-click** mine a block · **Right-click** place the selected block
-- **1–8** pick a block · **E** use the Sky Beacon · **Esc** pause · **R** restart
-- **Goal:** collect **6 Sky Crystals** (only on the lower, upside-down island),
-  carry them to the **Sky Beacon** on the upper island, press **E** to win.
-- **Fail:** fall into the void and you lose a life. Three lives; at zero, game over.
-
-## Run it
+## Play
 
 ```bash
-node serve.ts
-# open http://localhost:8080 in desktop Chrome
+node serve.ts            # http://localhost:8080
 ```
 
-The game is plain static files under `game/` (three.js vendored locally under
-`game/vendor/`, no network requests). `main.ts` copies `game/` and `screenshots/`
-to `/output` and writes `dossier.json`:
+Open it in desktop Chrome (the game is plain static files — no build step, no
+network requests, three.js is vendored under `game/vendor/`).
+
+| Input | Action |
+| --- | --- |
+| **WASD** | walk |
+| **Mouse** | look (click to capture the pointer) |
+| **Space** | jump |
+| **Left click** | mine the block under the crosshair |
+| **Right click** | place the selected block |
+| **1–8** | choose Grass, Dirt, Stone, Wood, Leaves, Sand, Sky Crystal or Cloud |
+| **E** | use the Sky Beacon when standing next to it |
+| **Arrow keys** | look without pointer capture |
+| **Esc** / **R** | release the pointer / restart on an end screen |
+
+Goal: 6 Sky Crystals → Sky Beacon → **E**. Fail: lose all 3 lives to the void.
+
+## How the twist works
+
+Gravity is not simply negated. A 1.8-block body cannot pass the far island
+head-first, so when the player crosses the plane between the islands the game
+performs a hand-over: it places the body just past the destination island, mirrors
+the vertical velocity, drops horizontal momentum, leashes the fall over the
+landing island, and rolls the camera 180° over about 0.6 s. The player falls the
+last stretch feet-first instead of bouncing forever in the gap.
+
+Both islands are cut from the same wavy ellipse, so a fall from one edge always
+has ground under it on the other island. Blocks below the flip line are tinted
+violet and teal, which gives the inverted island its own palette while keeping
+the same eight mineable materials.
+
+## Layout
+
+- `game/index.html` — the page, HUD markup and styles.
+- `game/src/settings.js` — every tuned number (island heights, flip plane, body).
+- `game/src/seeded-random.js` — deterministic hashes used by world generation.
+- `game/src/block-catalog.js` — the eight blocks and their atlas tiles.
+- `game/src/procedural-textures.js` — canvas-painted 16 px tiles and glow sprite.
+- `game/src/island-world.js` — island generation, crystals, landing queries.
+- `game/src/voxel-mesh.js` — exposed-face mesh and the underside tint.
+- `game/src/block-physics.js` — per-axis box movement and landings.
+- `game/src/camera-look.js` — yaw/pitch/roll camera maths and aim helpers.
+- `game/src/sky-stage.js` — renderer, sky, light rig, clouds, beacon.
+- `game/src/game-hud.js` — DOM updates for the HUD and screens.
+- `game/src/sound-kit.js` — synthesised WebAudio cues.
+- `game/src/main.js` — run state, input, the portal hand-over, the loop.
+- `game/vendor/three.module.min.js` — vendored three.js build (r159) and licence.
+- `screenshots/` — four real renders; the first by name is the cover.
+- `main.ts` — copies `game/` and `screenshots/` to the output and writes the dossier.
+- `serve.ts` — local play-test server for `game/`.
+- `shots.json` — what each screenshot shows.
+
+Hand in:
 
 ```bash
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
