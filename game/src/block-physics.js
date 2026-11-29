@@ -1,16 +1,15 @@
-// Movement for a box-shaped player in a block world. Each axis is moved and
-// resolved on its own, the classic voxel approach: cheap, stable, and it lets the
-// player stand on a single block while their body overhangs the edge.
+// Movement for a box-shaped body in a block world.
 //
-// pos.y is the contact end of the body along gravity: on the sunny isle the body
-// extends upward from it, on the upside-down isle it hangs downward.
+// Each axis is advanced and resolved on its own, which is cheap, stable, and
+// lets the player stand on one block while their body overhangs the edge. The
+// contact end of the body is pos.y: the feet while gravity pulls down, the top
+// of the head while gravity pulls up (the body then hangs below pos.y).
 
 import { BODY, MOVE } from './settings.js';
 
+// Keeps the resolved body a hair clear of the block it landed on.
 const SKIN = 0.001;
 
-// The axis-aligned box the body occupies. `feetUp` is true while gravity pulls
-// down (sunny isle) and false while it pulls up (upside-down isle).
 export function bodyBounds(pos, feetUp) {
   return {
     minX: pos.x - BODY.radius,
@@ -28,7 +27,8 @@ export function boxHitsBlock(box, x, y, z) {
     && z + 1 > box.minZ && z < box.maxZ;
 }
 
-function solidContacts(world, box) {
+// Every solid cell the box currently overlaps.
+function solidsUnder(world, box) {
   const found = [];
   const x0 = Math.floor(box.minX);
   const x1 = Math.floor(box.maxX - 1e-6);
@@ -46,13 +46,14 @@ function solidContacts(world, box) {
   return found;
 }
 
-// Move along one axis and push the body back out of whatever it entered. Returns
-// true when the move ends on the gravity-side face of a block (a landing).
+// Advance one axis and push the body back out of anything it entered. Returns
+// true when the move ends with the body resting on a block in the gravity
+// direction (a landing).
 function sweepAxis(world, player, axis, delta, feetUp) {
   if (delta === 0) return false;
   player.pos[axis] += delta;
 
-  const hits = solidContacts(world, bodyBounds(player.pos, feetUp));
+  const hits = solidsUnder(world, bodyBounds(player.pos, feetUp));
   if (hits.length === 0) return false;
 
   if (axis === 'x') {
@@ -71,34 +72,35 @@ function sweepAxis(world, player, axis, delta, feetUp) {
     return false;
   }
 
-  // Vertical. Which face is the standing surface depends on how the body hangs.
+  // Vertical: which face is a standing surface depends on how the body hangs.
   if (delta > 0) {
     if (feetUp) {
-      // Head hit a ceiling: stop just below it, no landing.
+      // Head met a ceiling: stop under it, no landing.
       player.pos.y = Math.min(...hits.map((hit) => hit.y)) - BODY.height - SKIN;
       player.vel.y = 0;
       return false;
     }
-    // Rising into the underside: feet meet it.
+    // Rising feet-first into the inverted isle's underside: landing.
     player.pos.y = Math.min(...hits.map((hit) => hit.y)) - SKIN;
     player.vel.y = 0;
     return true;
   }
 
   if (!feetUp) {
-    // Falling away from the underside into a ceiling: stop, no landing.
+    // Falling head-first away from the underside into a ceiling: stop, no landing.
     player.pos.y = Math.max(...hits.map((hit) => hit.y)) + 1 + BODY.height + SKIN;
     player.vel.y = 0;
     return false;
   }
-  // Falling onto a top face: feet meet it.
+  // Falling onto a top face: landing.
   player.pos.y = Math.max(...hits.map((hit) => hit.y)) + 1 + SKIN;
   player.vel.y = 0;
   return true;
 }
 
-// One fixed slice of player motion. `wish` is a normalised horizontal direction in
-// world space; the caller has already turned WASD through the camera yaw.
+// One fixed slice of player motion. `wish` is a normalised horizontal direction
+// in world space, already turned through the camera yaw. `gravitySign` is +1
+// when gravity pulls down and -1 when it pulls up.
 export function stepBody(world, player, dt, wish, jumpPressed, gravitySign) {
   const feetUp = gravitySign > 0;
   const grounded = player.onGround;

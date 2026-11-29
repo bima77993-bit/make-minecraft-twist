@@ -1,6 +1,6 @@
 // The DOM layer: hotbar, counters, gravity badge, toasts and the title and end
-// screens. It keeps the last values it wrote so a per-frame update only touches
-// the document when something actually changed.
+// screens. It remembers the last values it wrote, so a per-frame update only
+// touches the document when something actually changed.
 
 import { BLOCK_TYPES, HOTBAR_TYPES } from './block-catalog.js';
 import { CRYSTALS_TO_WIN, START_LIVES } from './settings.js';
@@ -16,13 +16,13 @@ export function createHud() {
   const hotbar = byId('hotbar');
   const slots = [];
 
-  for (const type of HOTBAR_TYPES) {
+  HOTBAR_TYPES.forEach((type, index) => {
     const slot = document.createElement('div');
     slot.className = 'slot';
 
     const key = document.createElement('span');
     key.className = 'slot-key';
-    key.textContent = String(type);
+    key.textContent = String(index + 1);
 
     const swatch = document.createElement('span');
     swatch.className = 'slot-swatch';
@@ -38,7 +38,7 @@ export function createHud() {
     slot.append(key, swatch, name, count);
     hotbar.appendChild(slot);
     slots.push({ slot, count });
-  }
+  });
 
   const el = {
     hud: byId('hud'),
@@ -48,6 +48,7 @@ export function createHud() {
     gravityArrow: byId('gravity-arrow'),
     gravityWord: byId('gravity-word'),
     selectedName: byId('selected-name'),
+    objective: byId('objective'),
     toast: byId('toast'),
     timer: byId('run-timer'),
     title: byId('title-screen'),
@@ -60,30 +61,33 @@ export function createHud() {
   };
 
   const shown = { crystals: -1, lives: -1, selected: -1, gravity: '', counts: new Map() };
-  let toastTimeout = 0;
+  let toastTimer = 0;
 
   function showToast(message, ms = 2600) {
     el.toast.textContent = message;
     el.toast.classList.add('visible');
-    clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => el.toast.classList.remove('visible'), ms);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('visible'), ms);
   }
 
   function hideToast() {
-    clearTimeout(toastTimeout);
+    clearTimeout(toastTimer);
     el.toast.classList.remove('visible');
   }
 
   function render(state) {
-    if (state.crystals !== shown.crystals) {
-      shown.crystals = state.crystals;
-      el.crystals.textContent = String(state.crystals);
+    // The counter never reads past the goal, even if the player mines more of
+    // the seam than the beacon needs.
+    const carried = Math.min(state.crystals, CRYSTALS_TO_WIN);
+    if (carried !== shown.crystals) {
+      shown.crystals = carried;
+      el.crystals.textContent = String(carried);
     }
 
     if (state.lives !== shown.lives) {
       shown.lives = state.lives;
-      const full = Math.max(0, state.lives);
-      el.hearts.textContent = '♥'.repeat(full) + '♡'.repeat(Math.max(0, START_LIVES - full));
+      const full = Math.max(0, Math.min(START_LIVES, state.lives));
+      el.hearts.textContent = '♥'.repeat(full) + '♡'.repeat(START_LIVES - full);
     }
 
     if (state.gravity !== shown.gravity) {
@@ -93,20 +97,23 @@ export function createHud() {
       el.gravityWord.textContent = up ? 'GRAVITY: UP' : 'GRAVITY: DOWN';
       el.gravityBadge.classList.toggle('up', up);
       el.gravityBadge.classList.toggle('down', !up);
+      el.objective.textContent = up
+        ? 'Under the inverted isle · step off an edge to flip back up'
+        : 'Mine 6 Sky Crystals below · light the Beacon with E';
     }
 
     if (state.selected !== shown.selected) {
       shown.selected = state.selected;
-      const index = HOTBAR_TYPES.indexOf(state.selected);
-      slots.forEach((entry, i) => entry.slot.classList.toggle('selected', i === index));
-      el.selectedName.textContent = BLOCK_TYPES[state.selected].label;
+      const active = HOTBAR_TYPES.indexOf(state.selected);
+      slots.forEach((entry, index) => entry.slot.classList.toggle('selected', index === active));
+      el.selectedName.textContent = BLOCK_TYPES[state.selected]?.label ?? '';
     }
 
-    HOTBAR_TYPES.forEach((type, i) => {
+    HOTBAR_TYPES.forEach((type, index) => {
       const amount = state.counts[type] ?? 0;
       if (shown.counts.get(type) === amount) return;
       shown.counts.set(type, amount);
-      slots[i].count.textContent = amount > 0 ? String(amount) : '';
+      slots[index].count.textContent = amount > 0 ? String(amount) : '';
     });
 
     el.timer.textContent = clockText(state.time);
@@ -155,8 +162,5 @@ export function createHud() {
     showEnd,
     hideEnd,
     showPause,
-    goalLine() {
-      return `Mine ${CRYSTALS_TO_WIN} Sky Crystals below, then light the Sky Beacon`;
-    },
   };
 }

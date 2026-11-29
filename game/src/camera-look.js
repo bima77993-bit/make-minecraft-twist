@@ -1,30 +1,33 @@
-// Camera orientation as three scalars: yaw, pitch and roll. Yaw and pitch steer
-// the view while roll is the half turn that comes with a gravity flip. Scalars
-// keep the roll animation (and undoing it) trivial, and the eye simply slides
-// from one end of the body to the other as the roll passes 90 degrees.
+// Camera orientation as three scalars: yaw, pitch and roll.
+//
+// Yaw and pitch steer the view; roll is the smooth half turn that comes with a
+// gravity flip. Keeping them as scalars makes the roll animation (and its undo)
+// trivial, and lets the eye slide from one end of the body to the other as the
+// roll passes 90 degrees, so the view never jumps during the hand-over.
 
 import * as THREE from 'three';
 import { BODY, VIEW } from './settings.js';
 
-const yawPitchRoll = new THREE.Euler(0, 0, 0, 'YXZ');
+const orientation = new THREE.Euler(0, 0, 0, 'YXZ');
 const scratchQuat = new THREE.Quaternion();
-const upAxis = new THREE.Vector3(0, 1, 0);
-const unrolledUp = new THREE.Vector3();
-const realUp = new THREE.Vector3();
-const forwardVec = new THREE.Vector3();
+const worldUp = new THREE.Vector3(0, 1, 0);
+const levelUp = new THREE.Vector3();
+const tiltedUp = new THREE.Vector3();
+const forward = new THREE.Vector3();
 
 export function viewQuaternion(player, out = new THREE.Quaternion()) {
-  yawPitchRoll.set(player.pitch, player.yaw, player.roll, 'YXZ');
-  return out.setFromEuler(yawPitchRoll);
+  orientation.set(player.pitch, player.yaw, player.roll, 'YXZ');
+  return out.setFromEuler(orientation);
 }
 
-// The eye is BODY.eye from the feet along the player's own up direction; with a
-// half roll that direction points down, so the eye hangs below the feet point.
+// The eye sits BODY.eye from the contact end along the body's own up direction:
+// with a half roll that direction points at the world's floor, so the eye hangs
+// below the contact point and the player is properly upside down.
 export function eyePoint(player, out = new THREE.Vector3()) {
   return out.set(player.pos.x, player.pos.y + Math.cos(player.roll) * BODY.eye, player.pos.z);
 }
 
-// Mouse or arrow-key look. Upside down, the screen's up is the world's down, so
+// Mouse or arrow-key look. Upside down the screen's up is the world's down, so
 // the same drag turns the view the other way.
 export function lookBy(player, dx, dy) {
   const spin = Math.cos(player.roll);
@@ -34,41 +37,44 @@ export function lookBy(player, dx, dy) {
 }
 
 // Point the view at a world position with a chosen screen-up vector, then read
-// the same orientation back into yaw/pitch/roll so normal look keeps working.
-export function aimAt(player, target, up = upAxis) {
+// the orientation back into yaw/pitch/roll so normal look keeps working. Used to
+// frame screenshots and to settle the view after a respawn.
+export function aimAt(player, target, up = worldUp) {
   const eye = eyePoint(player);
-  const orientation = new THREE.Matrix4().lookAt(eye, target, up);
-  const quat = scratchQuat.setFromRotationMatrix(orientation);
+  const matrix = new THREE.Matrix4().lookAt(eye, target, up);
+  const quat = scratchQuat.setFromRotationMatrix(matrix);
 
-  forwardVec.set(0, 0, -1).applyQuaternion(quat);
-  player.pitch = Math.asin(Math.max(-1, Math.min(1, forwardVec.y)));
-  player.yaw = Math.atan2(-forwardVec.x, -forwardVec.z);
+  forward.set(0, 0, -1).applyQuaternion(quat);
+  player.pitch = Math.asin(Math.max(-1, Math.min(1, forward.y)));
+  player.yaw = Math.atan2(-forward.x, -forward.z);
 
+  // Roll is the angle between the wanted screen-up and the unrolled camera's up,
+  // measured around the view direction.
   const level = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
-  unrolledUp.set(0, 1, 0).applyEuler(level);
-  realUp.set(0, 1, 0).applyQuaternion(quat);
-  const sideways = realUp.clone().cross(unrolledUp).dot(forwardVec);
-  player.roll = Math.atan2(sideways, realUp.dot(unrolledUp));
+  levelUp.set(0, 1, 0).applyEuler(level);
+  tiltedUp.set(0, 1, 0).applyQuaternion(quat);
+  const sideways = tiltedUp.clone().cross(levelUp).dot(forward);
+  player.roll = Math.atan2(sideways, tiltedUp.dot(levelUp));
   return quat;
 }
 
-// Horizontal camera axes for turning WASD into a world direction. When looking
-// straight up or down the forward vector has no horizontal part, so yaw alone
-// supplies the fallback.
+// Horizontal camera axes for turning WASD into a world direction. Looking
+// straight up or down leaves the forward vector vertical, so yaw supplies the
+// fallback in that case.
 export function groundBasis(player) {
   const quat = viewQuaternion(player);
-  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+  const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
-  forward.y = 0;
+  ahead.y = 0;
   right.y = 0;
 
-  if (forward.lengthSq() < 1e-6) forward.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  else forward.normalize();
+  if (ahead.lengthSq() < 1e-6) ahead.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  else ahead.normalize();
 
   if (right.lengthSq() < 1e-6) right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   else right.normalize();
 
-  return { forward, right };
+  return { forward: ahead, right };
 }
 
 export function gaze(player, out = new THREE.Vector3()) {

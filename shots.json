@@ -1,18 +1,18 @@
 [
   {
     "name": "1-cover.jpg",
-    "scene": "just after flipping: the player hangs under the inverted isle among glowing Sky Crystals, gravity UP in the HUD, the sunny isle and its beacon overhead"
+    "scene": "the flip at its clearest: the Gravity flipped! toast is up, the HUD reads GRAVITY: UP, and both isles fill the sky — the sunny meadow above with its beacon beam, and the inverted isle below with its teal rock and glowing Sky Crystal seam"
   },
   {
     "name": "2-title.jpg",
-    "scene": "title screen with SKYFLIP ISLES, the subtitle, the control list and the Click to Play button over the slowly orbiting isles"
+    "scene": "title screen: SKYFLIP ISLES, the subtitle, the full control list and the Click to Play button over the two isles turning slowly in a bright sky"
   },
   {
     "name": "3-play.jpg",
-    "scene": "standing on the sunny isle beside the Sky Beacon, with a mined hole and a freshly placed block, full hotbar, crystals counter and gravity DOWN"
+    "scene": "on the sunny isle: a tunnel mined into the meadow, two stone blocks just placed beside it, the Sky Beacon ahead, the full eight-slot hotbar, the crystal counter at 2/6, the run timer and GRAVITY: DOWN"
   },
   {
     "name": "4-win.jpg",
-    "scene": "victory screen: You lit the Beacon! with the run time, crystals carried and Play Again."
+    "scene": "victory screen: You lit the Beacon! with 6/6 Sky Crystals carried, three lives left and the run time, over the lit beacon on the sunny isle, with the Play Again button"
   }
 ]

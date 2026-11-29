@@ -1,22 +1,35 @@
-// Deterministic pseudo-randomness. The landscape must come out the same on every
-// restart, so the world generation never touches Math.random; these small
-// integer hashes do the scattering instead.
+// Deterministic randomness for world generation.
+//
+// The isles must come out identical on every restart, so nothing here touches
+// Math.random. A counter-based hash gives a repeatable stream, and a second hash
+// gives a stable value for any single cell, which is what scatters beaches and
+// stone seams without storing a table of choices.
 
-// A 32-bit sequence for runs of choices (cloud shapes, crystal sparkle).
+// A small fast hash of a 32-bit integer.
+function mix32(value) {
+  let h = value >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+// A repeatable sequence of fractions in [0, 1).
 export function createRandom(seed) {
-  let state = seed >>> 0;
+  let counter = 0;
   return function next() {
-    state = (state + 0x9e3779b9) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 16), 0x21f0aaad);
-    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x735a2d97);
-    return ((mixed ^ (mixed >>> 15)) >>> 0) / 4294967296;
+    counter += 1;
+    return mix32(mix32(seed >>> 0) + Math.imul(counter, 0x9e3779b1)) / 4294967296;
   };
 }
 
-// A stable value in [0, 1) for one integer pair, with a salt to vary the use.
+// A stable fraction in [0, 1) for one integer cell and an optional salt, so a
+// cell can answer several independent questions (beach? seam? sparkle?).
 export function cellNoise(x, z, salt = 0) {
-  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(z | 0, 0x165667b1) ^ Math.imul(salt | 0, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 15), 0x2545f491);
-  h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  const px = Math.imul(x | 0, 0x27d4eb2d);
+  const pz = Math.imul(z | 0, 0x165667b1);
+  const ps = Math.imul(salt | 0, 0x9e3779b1);
+  return mix32(px ^ pz ^ ps) / 4294967296;
 }

@@ -1,21 +1,20 @@
-// Turns the block map into two drawable things: one geometry holding every
-// exposed terrain face, and a list of crystal centres the stage draws as glowing
-// cubes. Only faces that touch air are emitted, so an isle costs a few thousand
-// triangles instead of a cube per block.
+// Turns the block map into drawable geometry: one mesh holding every exposed
+// terrain face, plus the centres of the crystal blocks for the stage to draw as
+// glowing cubes. Only faces that touch air are emitted, so a whole island costs
+// a few thousand triangles instead of one cube per block.
 //
-// Terrain carries a per-vertex tint: blocks below the flip line are pushed
-// toward violet and teal, which is what gives the upside-down isle its own
-// palette without inventing extra block kinds (mining still yields the same
-// eight materials).
+// Each vertex also carries a tint. Blocks below the crossing plane are pushed
+// toward violet and teal, which is what gives the inverted isle its own palette
+// while the eight mineable materials stay exactly the same.
 
 import * as THREE from 'three';
 import { CRYSTAL, tileFor } from './block-catalog.js';
 import { unpackCell } from './island-world.js';
-import { GAP_CENTRE_Y } from './settings.js';
+import { FLIP_PLANE_Y } from './settings.js';
 
-// Each face: outward normal, the quad's two edge axes, and the corner it starts
-// from. u x v points along the normal, keeping the winding counter-clockwise as
-// seen from outside.
+// One quad per face direction. `normal` points out of the block; `u` and `v`
+// are the quad's edge axes, and u x v runs along the normal, which keeps the
+// winding counter-clockwise when seen from outside.
 const FACES = [
   { normal: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0], corner: [1, 0, 1] },
   { normal: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0], corner: [0, 0, 0] },
@@ -28,21 +27,25 @@ const FACES = [
 const CORNER_U = [0, 1, 1, 0];
 const CORNER_V = [0, 0, 1, 1];
 
-// The underside palette. These multiply the painted tiles, so the same grass,
-// dirt and stone read as a dusky violet meadow and teal rock below the gap. The
-// values stay near or below 1 so the tiles keep their speckle instead of
-// saturating into flat colour under the underglow.
-// These multiply in linear space, where the painted tiles are strongly green
-// dominated, so the green channel has to be pulled down hard to reach violet;
-// a gentle tint would only make the meadow olive.
-function tintFor(type, shadowSide) {
-  if (!shadowSide) return [1, 1, 1];
-  if (type === 5) return [0.8, 0.14, 1.55]; // leaves: deep violet
-  if (type === 1) return [0.95, 0.16, 1.9]; // grass: violet meadow
-  if (type === 2) return [0.9, 0.24, 1.35]; // dirt: plum
-  if (type === 3) return [0.2, 0.82, 1.3]; // stone: teal
-  if (type === 6) return [0.55, 0.4, 1.5]; // sand: pale lilac
-  return [0.7, 0.6, 1.3];
+// Multipliers for the lower island. They work in linear space, where the
+// painted tiles are green-dominated, so green has to drop hard to reach violet.
+// Values above 1 are allowed: they lift a channel instead of only dimming.
+const SHADOW_TINT = {
+  1: [0.95, 0.16, 1.9],  // grass: violet meadow
+  2: [0.9, 0.24, 1.35],  // dirt: plum
+  3: [0.2, 0.82, 1.3],   // stone: teal
+  4: [0.72, 0.5, 1.45],  // wood: dusky lavender
+  5: [0.8, 0.14, 1.55],  // leaves: deep violet
+  6: [0.55, 0.4, 1.5],   // sand: pale lilac
+  8: [0.7, 0.8, 1.2],    // cloud: cool white
+};
+
+const SUNLIT = [1, 1, 1];
+const SHADOW_DEFAULT = [0.7, 0.6, 1.3];
+
+function tintFor(type, belowPlane) {
+  if (!belowPlane) return SUNLIT;
+  return SHADOW_TINT[type] ?? SHADOW_DEFAULT;
 }
 
 export function buildTerrainGeometry(world, atlas) {
@@ -53,9 +56,10 @@ export function buildTerrainGeometry(world, atlas) {
   const indices = [];
 
   for (const [packed, type] of world.cells) {
+    // Crystals are drawn as separate glowing cubes, not as terrain.
     if (type === CRYSTAL) continue;
     const { x, y, z } = unpackCell(packed);
-    const tint = tintFor(type, y < GAP_CENTRE_Y);
+    const tint = tintFor(type, y < FLIP_PLANE_Y);
 
     for (const face of FACES) {
       const [nx, ny, nz] = face.normal;

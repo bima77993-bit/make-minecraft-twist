@@ -1,14 +1,16 @@
 // Skyflip Isles — a first-person voxel sandbox where gravity pulls toward the
-// nearest isle and the plane between them is a portal. This module is the game
-// director: it owns the run state, turns input into motion, performs the portal
-// hand-over, and keeps the HUD and the stage in step. The world, the mesh, the
-// camera maths and the DOM each live in their own module.
+// nearest isle and the plane between them is a portal.
+//
+// This module is the game director: it owns the run state, turns input into
+// motion, performs the portal hand-over and keeps the HUD and the stage in step.
+// The world, the mesher, the camera maths, the stage and the DOM each live in
+// their own module.
 
 import * as THREE from 'three';
 import {
-  SPAWN, BEACON, GAP_CENTRE_Y, SUNNY_FEET_Y, SHADOW_FEET_Y,
-  DROP_ONTO_SUNNY_Y, DROP_ONTO_SHADOW_Y, CRYSTALS_TO_WIN, START_LIVES,
-  REACH, VIEW, VOID, BUILD, BODY,
+  SPAWN, BEACON, FLIP_PLANE_Y, SUNNY_FEET_Y, SHADOW_FEET_Y,
+  DROP_ON_SUNNY_Y, DROP_ON_SHADOW_Y, CRYSTALS_TO_WIN, START_LIVES,
+  REACH, VIEW, VOID, BUILD, BEACON_REACH,
 } from './settings.js';
 import { createWorld, packCell } from './island-world.js';
 import {
@@ -41,13 +43,14 @@ const player = {
 
 const game = {
   mode: 'title',
-  pull: 1, // +1 gravity down onto the sunny isle, -1 gravity up onto the shadow isle
+  pull: 1, // +1: gravity down onto the sunny isle. -1: up onto the inverted one.
   crystals: 0,
   lives: START_LIVES,
   selected: GRASS,
   pack: emptyPack(),
   elapsed: 0,
   transit: false,
+  flips: 0,
 };
 
 const keys = new Set();
@@ -77,6 +80,7 @@ function refreshHud() {
 function startRun() {
   world.regenerate();
   stage.refreshWorld(world, atlas);
+  stage.setBeaconLit(false);
 
   game.mode = 'playing';
   game.pull = 1;
@@ -85,6 +89,7 @@ function startRun() {
   game.selected = GRASS;
   game.elapsed = 0;
   game.transit = false;
+  game.flips = 0;
   game.pack = emptyPack();
 
   player.pos.set(SPAWN.x, SPAWN.y, SPAWN.z);
@@ -108,9 +113,10 @@ function endRun(won) {
   game.mode = won ? 'win' : 'over';
   keys.clear();
   if (document.pointerLockElement) document.exitPointerLock();
+  if (won) stage.setBeaconLit(true);
 
   const detail = won
-    ? `${game.crystals}/${CRYSTALS_TO_WIN} Sky Crystals carried · ${game.lives} lives left · ${clockText(game.elapsed)}`
+    ? `${game.crystals}/${CRYSTALS_TO_WIN} Sky Crystals carried · ${game.lives} ${game.lives === 1 ? 'life' : 'lives'} left · ${clockText(game.elapsed)}`
     : `The void took all ${START_LIVES} lives. Crystals carried: ${game.crystals}/${CRYSTALS_TO_WIN}.`;
 
   hud.showEnd(won, detail);
@@ -124,27 +130,26 @@ const cameraQuat = new THREE.Quaternion();
 const cameraPoint = new THREE.Vector3();
 
 function poseCamera() {
-  // The eye slides from one end of the body to the other as the roll turns over,
-  // so the view stays anchored during the flip.
+  // The eye slides from one end of the body to the other as the roll turns
+  // over, so the view stays anchored through the hand-over.
   cameraPoint.copy(eyePoint(player));
-  game.eyeY = cameraPoint.y;
   stage.camera.position.copy(cameraPoint);
   stage.camera.quaternion.copy(viewQuaternion(player, cameraQuat));
 }
 
 function poseTitleCamera(dt) {
-  titleAngle += dt * 0.1;
-  const radius = 34;
+  titleAngle += dt * 0.09;
+  // Close enough that both isles and the beacon beam fill the open right half
+  // of the screen, beside the card.
+  const radius = 47;
+  stage.camera.fov = 70;
+  stage.camera.updateProjectionMatrix();
   stage.camera.position.set(
     Math.cos(titleAngle) * radius,
-    2.2 + Math.sin(titleAngle * 0.61) * 2.4,
+    8 + Math.sin(titleAngle * 0.61) * 3,
     Math.sin(titleAngle) * radius,
   );
-  // Target to the left so the isles sit in the open right half of the title
-  // screen, beside the card.
-  stage.camera.fov = 72;
-  stage.camera.updateProjectionMatrix();
-  stage.camera.lookAt(-5, -6.2, 0);
+  stage.camera.lookAt(-11.5, -5.5, 0);
 }
 
 /* ------------------------------------------------------------------- motion */
@@ -184,8 +189,8 @@ function simulate(dt) {
   if (player.onGround) {
     game.transit = false;
   } else if (game.transit) {
-    // A transit leash: while crossing, drift can never carry the body off the
-    // landing isle. The camera roll hides the small correction.
+    // Transit leash: while crossing, drift can never carry the body off the
+    // landing island. The camera roll hides the small correction.
     const held = world.leashToIsle(player.pos.x, player.pos.z);
     player.pos.x = held.x;
     player.pos.z = held.z;
@@ -197,50 +202,56 @@ function simulate(dt) {
   if (!frozenView) poseCamera();
 }
 
-/* ------------------------------------------------------------- portal plane */
+/* -------------------------------------------------------------- portal plane */
 
 function handOver(newPull) {
   game.pull = newPull;
   game.transit = true;
+  game.flips += 1;
   player.vel.x = 0;
   player.vel.z = 0;
 
   sound.flip();
   hud.showToast(newPull < 0
-    ? 'Gravity flipped! Falling UP to the shadow isle.'
+    ? 'Gravity flipped! Falling UP to the inverted isle.'
     : 'Gravity flipped! Falling back down to the sunny isle.');
 }
 
-// Crossing the plane between the isles is a portal, not a sign change. A
-// 1.8-block body cannot pass the far isle head-first, so at the plane the player
-// is set down on the far side of the destination isle with their vertical speed
-// mirrored, then falls the last stretch feet-first while the camera rolls over.
+// Crossing the plane between the isles is a portal, not a sign change.
+//
+// A 1.8-block body cannot pass the far island head-first: its head would strike
+// the solid top of the island below long before its feet reached the underside.
+// So at the plane the body is set down just past the destination island, its
+// vertical speed mirrored, and it falls the last stretch feet-first while the
+// camera rolls through the half turn. The roll hides the jump.
 function resolveHandOver() {
   const p = player.pos;
 
-  if (game.pull > 0 && p.y < GAP_CENTRE_Y) {
+  if (game.pull > 0 && p.y < FLIP_PLANE_Y) {
+    // Only hand over when the inverted isle is actually below this column;
+    // stepping off into open air keeps the body falling to the void.
     if (!world.islandNear(p.x, p.z, SHADOW_FEET_Y, SHADOW_FEET_Y + 4)) return;
     handOver(-1);
     const held = world.leashToIsle(p.x, p.z);
     p.x = held.x;
     p.z = held.z;
-    p.y = DROP_ONTO_SHADOW_Y;
+    p.y = DROP_ON_SHADOW_Y;
     player.vel.y = Math.max(5, Math.abs(player.vel.y));
     return;
   }
 
-  if (game.pull < 0 && p.y > GAP_CENTRE_Y) {
+  if (game.pull < 0 && p.y > FLIP_PLANE_Y) {
     if (!world.islandNear(p.x, p.z, SUNNY_FEET_Y - 1, SUNNY_FEET_Y + 2)) return;
     handOver(1);
     const held = world.leashToIsle(p.x, p.z);
     p.x = held.x;
     p.z = held.z;
-    p.y = DROP_ONTO_SUNNY_Y;
+    p.y = DROP_ON_SUNNY_Y;
     player.vel.y = -Math.max(5, Math.abs(player.vel.y));
   }
 }
 
-/* ---------------------------------------------------------------- lives/void */
+/* --------------------------------------------------------------- lives / void */
 
 function respawn() {
   player.pos.set(SPAWN.x, SPAWN.y, SPAWN.z);
@@ -274,10 +285,10 @@ function checkVoid() {
   refreshHud();
 }
 
-/* --------------------------------------------------------- mining & placing */
+/* ----------------------------------------------------------- mining / placing */
 
-// Voxel traversal (Amanatides & Woo): walk cell to cell along the ray and stop at
-// the first solid one, reporting the face it entered through.
+// Voxel traversal (Amanatides & Woo): walk cell to cell along the ray and stop
+// at the first solid one, reporting the face it entered through.
 function traceVoxel(origin, direction, maxDistance) {
   let x = Math.floor(origin.x);
   let y = Math.floor(origin.y);
@@ -302,7 +313,7 @@ function traceVoxel(origin, direction, maxDistance) {
   let ny = 0;
   let nz = 0;
 
-  for (let step = 0; step < 160; step++) {
+  for (let step = 0; step < 200; step++) {
     let distance;
     if (nextX <= nextY && nextX <= nextZ) {
       x += stepX;
@@ -345,7 +356,7 @@ function breakBlock() {
     game.crystals += 1;
     sound.pickup();
     hud.showToast(`Sky Crystal ${Math.min(game.crystals, CRYSTALS_TO_WIN)}/${CRYSTALS_TO_WIN} — carry it to the Sky Beacon!`);
-  } else {
+  } else if (type !== AIR) {
     sound.mine();
   }
 
@@ -366,8 +377,11 @@ function placeBlock() {
   if (Math.abs(x) > BUILD.side || Math.abs(z) > BUILD.side) return;
   if (y > BUILD.top || y < BUILD.bottom) return;
 
-  const bounds = bodyBounds(player.pos, game.pull > 0);
-  if (boxHitsBlock(bounds, x, y, z)) return;
+  // A block may never be placed inside the player's own body.
+  if (boxHitsBlock(bodyBounds(player.pos, game.pull > 0), x, y, z)) {
+    sound.deny();
+    return;
+  }
 
   world.put(x, y, z, game.selected);
   sound.place();
@@ -378,8 +392,8 @@ function placeBlock() {
 function useBeacon() {
   if (game.mode !== 'playing') return;
   const centre = new THREE.Vector3(BEACON.x, BEACON.y + 1, BEACON.z);
-  if (player.pos.distanceTo(centre) > 4.5) {
-    hud.showToast('The Sky Beacon is farther up the sunny isle.');
+  if (player.pos.distanceTo(centre) > BEACON_REACH) {
+    hud.showToast('The Sky Beacon stands farther along the sunny isle.');
     sound.deny();
     return;
   }
@@ -392,7 +406,7 @@ function useBeacon() {
   sound.deny();
 }
 
-/* -------------------------------------------------------------------- input */
+/* --------------------------------------------------------------------- input */
 
 function chooseBlock(type) {
   if (!HOTBAR_TYPES.includes(type)) return;
@@ -409,17 +423,14 @@ function requestPointer() {
   }
 }
 
-hud.el.play.addEventListener('click', () => {
+function beginPlay() {
   sound.unlock();
   startRun();
   requestPointer();
-});
+}
 
-hud.el.endButton.addEventListener('click', () => {
-  sound.unlock();
-  startRun();
-  requestPointer();
-});
+hud.el.play.addEventListener('click', beginPlay);
+hud.el.endButton.addEventListener('click', beginPlay);
 
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Space') event.preventDefault();
@@ -429,12 +440,8 @@ window.addEventListener('keydown', (event) => {
     chooseBlock(HOTBAR_TYPES[Number(event.code.slice(5)) - 1]);
   }
   if (event.code === 'KeyE' && game.mode === 'playing') useBeacon();
-  if (event.code === 'KeyR' && (game.mode === 'win' || game.mode === 'over')) startRun();
-  if (event.code === 'Enter' && game.mode === 'title') {
-    sound.unlock();
-    startRun();
-    requestPointer();
-  }
+  if (event.code === 'KeyR' && (game.mode === 'win' || game.mode === 'over')) beginPlay();
+  if (event.code === 'Enter' && game.mode === 'title') beginPlay();
 });
 
 window.addEventListener('keyup', (event) => keys.delete(event.code));
@@ -466,7 +473,7 @@ document.addEventListener('pointerlockchange', () => {
 
 hud.el.pause.addEventListener('click', requestPointer);
 
-/* --------------------------------------------------------------------- loop */
+/* ---------------------------------------------------------------------- loop */
 
 function update(dt) {
   if (game.mode === 'playing') {
@@ -489,7 +496,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-/* --------------------------------------------------- staging / test hooks */
+/* ------------------------------------------------------- staging / test hooks */
 
 function snapshot() {
   return {
@@ -510,7 +517,8 @@ function snapshot() {
     lives: game.lives,
     selected: labelOf(game.selected),
     blocks: world.blockCount,
-    crystalsLeft: world.seamCrystals.size,
+    crystalsInWorld: stage.stats().crystals,
+    flips: game.flips,
     drawCalls: stage.stats().calls,
     triangles: stage.stats().triangles,
     time: Number(game.elapsed.toFixed(1)),
@@ -519,13 +527,15 @@ function snapshot() {
 
 window.render_game_to_text = () => JSON.stringify(snapshot());
 
+// Advance the simulation without waiting for real frames; the play-test harness
+// and the screenshot staging both use it.
 window.advanceTime = (ms) => {
   const steps = Math.max(1, Math.round(ms / (1000 / 60)));
   for (let i = 0; i < steps; i++) update(1 / 60);
   stage.render();
 };
 
-window.__game = {
+window.__skyflip = {
   game,
   player,
   BLOCK_TYPES,
@@ -589,13 +599,15 @@ window.__game = {
   },
 };
 
-/* -------------------------------------------------------------------- boot */
+/* ---------------------------------------------------------------------- boot */
 
 stage.refreshWorld(world, atlas);
 poseCamera();
 hud.showTitle();
 refreshHud();
 
+// A local harness can jump straight into a run; a normal visit starts on the
+// title screen and asks for the pointer only after a real click.
 if (new URLSearchParams(window.location.search).has('autostart')) startRun();
 
 requestAnimationFrame(frame);

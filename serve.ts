@@ -1,9 +1,9 @@
-// Local play-test server for the game, using only Node's standard library:
-//   node serve.ts                 -> http://localhost:8080
+// Local play-test server for Skyflip Isles, Node's standard library only:
+//   node serve.ts                -> http://localhost:8080
 //   node serve.ts --port 8902
 //
-// It serves files from game/ and nothing above it. This is a development helper,
-// not a production server; the game needs no server-side behaviour at all.
+// It serves files from game/ and refuses anything outside it. This is a
+// development helper: the game itself needs no server-side behaviour.
 
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const GAME_ROOT = resolve(fileURLToPath(new URL('./game', import.meta.url)));
 
-const MIME = {
+const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -28,18 +28,17 @@ const MIME = {
   '.ogg': 'audio/ogg',
   '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2',
-  '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const argv = process.argv.slice(2);
-const flag = argv.indexOf('--port');
-const candidate = flag >= 0 ? Number(argv[flag + 1]) : 8080;
-const port = Number.isInteger(candidate) && candidate > 0 && candidate < 65536 ? candidate : 8080;
+const args = process.argv.slice(2);
+const portFlag = args.indexOf('--port');
+const requested = portFlag >= 0 ? Number(args[portFlag + 1]) : 8080;
+const port = Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : 8080;
 
 // Map a URL path to a file inside game/, refusing anything that climbs out.
-function resolveFile(urlPath) {
+function resolveInsideGame(urlPath) {
   let pathname;
   try {
     pathname = decodeURIComponent(urlPath);
@@ -54,7 +53,7 @@ function resolveFile(urlPath) {
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
-  const file = resolveFile(url.pathname);
+  const file = resolveInsideGame(url.pathname);
   if (!file) {
     response.writeHead(403).end('forbidden');
     return;
@@ -70,7 +69,7 @@ const server = createServer((request, response) => {
   }
 
   response.writeHead(200, {
-    'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    'content-type': MIME_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
     'content-length': info.size,
     'cache-control': 'no-store',
   });

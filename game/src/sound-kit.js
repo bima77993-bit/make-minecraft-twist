@@ -1,7 +1,9 @@
-// Synthesised sound cues: each effect is a short oscillator sweep, so the game
-// stays a handful of text files with no audio downloads. Browsers only start
-// audio after a gesture, so every call is guarded and stays silent until the
-// player has clicked.
+// Synthesised sound cues.
+//
+// Every effect is a short oscillator sweep shaped by a gain envelope, so the
+// game stays a handful of text files with no audio downloads. Browsers only
+// allow audio after a gesture, so the context is created lazily on the first
+// click and every cue is guarded: a missing sound must never break a run.
 
 export function createSoundKit() {
   let context = null;
@@ -21,8 +23,8 @@ export function createSoundKit() {
     }
   }
 
-  // A sine-ish chirp from one pitch to another with a quick fade out.
-  function chirp(from, to, seconds, shape, volume, delay = 0) {
+  // One oscillator that glides from `from` to `to` Hz and fades out.
+  function sweep(from, to, seconds, shape, volume, delay = 0) {
     const ctx = audio();
     if (!ctx) return;
     try {
@@ -30,16 +32,16 @@ export function createSoundKit() {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = shape;
-      osc.frequency.setValueAtTime(from, start);
+      osc.frequency.setValueAtTime(Math.max(20, from), start);
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), start + seconds);
-      gain.gain.setValueAtTime(volume, start);
+      gain.gain.setValueAtTime(Math.max(0.0001, volume), start);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + seconds);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
       osc.stop(start + seconds + 0.03);
     } catch {
-      // A missing cue must never be the reason a run fails.
+      // A missing cue is never a reason for a run to fail.
     }
   }
 
@@ -49,30 +51,33 @@ export function createSoundKit() {
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     },
     mine() {
-      chirp(210, 68, 0.11, 'square', 0.075);
-      chirp(120, 60, 0.14, 'triangle', 0.05, 0.01);
+      sweep(190, 62, 0.11, 'square', 0.07);
+      sweep(110, 55, 0.14, 'triangle', 0.05, 0.01);
     },
     place() {
-      chirp(260, 170, 0.07, 'triangle', 0.1);
+      sweep(240, 160, 0.08, 'triangle', 0.1);
+      sweep(480, 420, 0.05, 'sine', 0.04, 0.01);
     },
     pickup() {
-      chirp(760, 780, 0.09, 'sine', 0.11);
-      chirp(1140, 1160, 0.15, 'sine', 0.09, 0.07);
-      chirp(1520, 1520, 0.18, 'sine', 0.05, 0.14);
+      sweep(720, 760, 0.09, 'sine', 0.1);
+      sweep(1080, 1120, 0.14, 'sine', 0.08, 0.07);
+      sweep(1560, 1560, 0.18, 'sine', 0.05, 0.14);
     },
     flip() {
-      chirp(280, 1040, 0.4, 'sine', 0.12);
-      chirp(140, 62, 0.45, 'triangle', 0.055);
+      sweep(240, 980, 0.42, 'sine', 0.12);
+      sweep(150, 58, 0.5, 'triangle', 0.06);
     },
     hurt() {
-      chirp(220, 48, 0.34, 'sawtooth', 0.12);
+      sweep(200, 44, 0.36, 'sawtooth', 0.11);
     },
     deny() {
-      chirp(160, 100, 0.13, 'square', 0.085);
+      sweep(170, 95, 0.14, 'square', 0.08);
     },
     win() {
-      [523, 659, 784, 1047, 1319].forEach((note, i) => chirp(note, note, 0.24, 'triangle', 0.11, i * 0.12));
-      chirp(1568, 1568, 0.5, 'sine', 0.06, 0.62);
+      [523, 659, 784, 1047, 1319].forEach((note, index) => {
+        sweep(note, note, 0.24, 'triangle', 0.1, index * 0.12);
+      });
+      sweep(1568, 1568, 0.55, 'sine', 0.06, 0.64);
     },
   };
 }

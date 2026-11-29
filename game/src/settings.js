@@ -1,56 +1,70 @@
-// Every tuned number in Skyflip Isles, in one place: the two isles' heights,
-// the portal line between them, the player's body and the rules that end a run.
-// Keeping them here means the world, the portal jump and the camera all work
-// from the same description of the place.
+// Skyflip Isles — every tuned number of the place in one file.
+//
+// The world is two islands cut from one outline and hung in open sky. Their
+// walking faces hold the whole trick: the sunny isle's top face is y = 1, and
+// the inverted isle's underside is y = -14, so the player's feet always meet
+// the world at one of those two heights. The plane halfway between them is the
+// crossing line where gravity hands the body to the other island.
 
-// Fixed, so every restart rebuilds the same two isles.
+// A fixed seed, so every restart rebuilds exactly the same two isles.
 export const WORLD_SEED = 0x5f17c0de;
 
-// The open air between the isles; the plane halfway down is the hand-over line.
-export const GAP_CENTRE_Y = -6.5;
+// The mirror line between the isles.
+export const FLIP_PLANE_Y = -6.5;
 
-// Walking surfaces, measured at the player's feet: the sunny isle's top face,
-// then the underside of the upside-down isle.
+// Contact heights for the player's feet.
 export const SUNNY_FEET_Y = 1;
 export const SHADOW_FEET_Y = -14;
 
-// Where a flipping body is set down: outside the destination isle, so the rest
-// of the fall arrives feet-first instead of head-first into its rock.
-export const DROP_ONTO_SUNNY_Y = SUNNY_FEET_Y + (SUNNY_FEET_Y - GAP_CENTRE_Y); // 8.5
-export const DROP_ONTO_SHADOW_Y = SHADOW_FEET_Y - (GAP_CENTRE_Y - SHADOW_FEET_Y); // -21.5
+// A crossing body is placed this far beyond the destination's walking face and
+// then falls the rest of the way in, feet first. Without this hand-over the
+// 1.8-block body would strike the far island head-first and bounce forever.
+export const REENTRY_MARGIN = 7.5;
+export const DROP_ON_SUNNY_Y = SUNNY_FEET_Y + REENTRY_MARGIN; // 8.5
+export const DROP_ON_SHADOW_Y = SHADOW_FEET_Y - REENTRY_MARGIN; // -21.5
 
-// Start point and goal.
-export const SPAWN = { x: 0, y: SUNNY_FEET_Y, z: 6 };
-export const BEACON = { x: 6, y: SUNNY_FEET_Y, z: -5 };
+// Where a run begins and where the Sky Beacon stands on the sunny isle.
+export const SPAWN = { x: 0, y: SUNNY_FEET_Y, z: 9 };
+export const BEACON = { x: 9, y: SUNNY_FEET_Y, z: -7 };
+
+// The rules of a run.
 export const CRYSTALS_TO_WIN = 6;
 export const START_LIVES = 3;
 
-// Both isles are cut from this one outline, a wavy ellipse, so a body that
-// leaves either edge always ends over the other isle.
-export const ISLE_RIM = { x: 11.2, z: 10.2 };
-// A slightly tighter outline used while transiting, so drift cannot miss.
-export const LEASH_RIM = { x: 10.0, z: 9.1 };
-// How far beside the landing column the flip still accepts ground.
+// Both isles are cut from this one wavy ellipse, so a body leaving either edge
+// always has the other isle underneath it. LEASH_RIM is a slightly tighter copy
+// used while crossing, and LANDING_TOLERANCE forgives horizontal drift by a few
+// blocks when deciding whether ground is below.
+export const ISLE_RIM = { x: 19, z: 17.5 };
+export const LEASH_RIM = { x: 17.6, z: 16.1 };
 export const LANDING_TOLERANCE = 4;
 
-// Body, measured from the feet along the gravity axis.
+// The player's body, measured from the contact end along the gravity axis.
 export const BODY = { radius: 0.3, height: 1.8, eye: 1.62 };
+
+// Walking, falling and jumping. Air control is deliberately weak so a transit
+// across the gap keeps its shape.
 export const MOVE = {
-  walk: 5.4,
+  walk: 5.6,
   air: 1.8,
   groundAccel: 14,
-  airAccel: 3.5,
+  airAccel: 3.2,
   gravity: 22,
   jump: 8.6,
-  terminal: 32,
+  terminal: 34,
 };
-export const REACH = 6;
 
-// Outside this box there is nothing to land on: the void.
-export const VOID = { floor: -38, ceiling: 28, side: 34 };
+// How far the crosshair can reach a block.
+export const REACH = 6.5;
 
-// Mouse look and the flip's camera roll.
-export const VIEW = { mouse: 0.0022, pitchLimit: 1.53, rollRate: 5.2 };
+// Beyond this box there is no island left, only the void.
+export const VOID = { floor: -46, ceiling: 34, side: 44 };
 
-// Placing blocks stays near the isles.
-export const BUILD = { side: 26, top: 16, bottom: -24 };
+// Mouse sensitivity, pitch clamp and the speed of the 180-degree camera roll.
+export const VIEW = { mouse: 0.0022, pitchLimit: 1.53, rollRate: 5.4 };
+
+// Blocks can only be placed inside this box.
+export const BUILD = { side: 30, top: 18, bottom: -28 };
+
+// How far from the beacon the E key still counts.
+export const BEACON_REACH = 5;

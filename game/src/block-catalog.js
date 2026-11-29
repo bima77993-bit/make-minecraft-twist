@@ -1,6 +1,11 @@
-// The eight materials a player can mine, carry and place, plus how a block
-// face picks its tile from the painted atlas. Nothing here draws; the texture
-// module owns the pixels and the mesher asks for a tile name per face normal.
+// The eight materials of Skyflip Isles, their hotbar order, their colours and
+// the texture tile each face direction shows. This module holds no pixels and
+// draws nothing: the texture painter owns the art, the mesher asks here which
+// tile a face needs.
+//
+// The inverted isle reuses these same eight materials; its violet and teal
+// palette comes from a per-vertex tint in the mesher, not from extra blocks, so
+// mining below the gap still yields ordinary grass, dirt and stone.
 
 export const AIR = 0;
 
@@ -13,7 +18,7 @@ export const SAND = 6;
 export const CRYSTAL = 7;
 export const CLOUD = 8;
 
-// These names are also the atlas columns, in this order.
+// The painted atlas is a single horizontal strip of 16 px tiles, in this order.
 export const TILE_NAMES = [
   'turfTop',
   'turfEdge',
@@ -27,15 +32,16 @@ export const TILE_NAMES = [
   'shard',
 ];
 
-export const TILE_COLUMN = new Map(TILE_NAMES.map((name, column) => [name, column]));
+export const TILE_COLUMN = new Map(TILE_NAMES.map((name, index) => [name, index]));
 
-// Indexed by block id, so index 0 is air. Each entry carries the hotbar label,
-// a DOM swatch, and the tile for each face direction.
+// Indexed by block id, so index 0 is air. `top`, `side` and `under` name the
+// tiles for the three face orientations; `uniform` covers blocks whose every
+// face is the same tile.
 export const BLOCK_TYPES = [
   null,
-  // The underside uses the turf tile too: on the inverted isle that face is the
-  // walking surface, so it should read as a meadow rather than bare soil.
-  { label: 'Grass', swatch: '#63bd46', top: 'turfTop', side: 'turfEdge', under: 'turfTop' },
+  // Grass: the underside is turf too, because on the inverted isle that face is
+  // the surface the player walks on and should still read as a meadow.
+  { label: 'Grass', swatch: '#5fbc45', top: 'turfTop', side: 'turfEdge', under: 'turfTop' },
   { label: 'Dirt', swatch: '#95643c', uniform: 'soil' },
   { label: 'Stone', swatch: '#9aa1ad', uniform: 'rock' },
   { label: 'Wood', swatch: '#8d5c30', top: 'heart', side: 'bark', under: 'heart' },
@@ -45,16 +51,16 @@ export const BLOCK_TYPES = [
   { label: 'Cloud', swatch: '#f4f9ff', uniform: 'vapour' },
 ];
 
-// Hotbar order, keys 1 to 8.
+// Hotbar slots, keys 1 to 8, in this order.
 export const HOTBAR_TYPES = [GRASS, DIRT, STONE, WOOD, LEAVES, SAND, CRYSTAL, CLOUD];
 
-// Which tile a face shows, given the face's outward vertical normal.
-export function tileFor(type, ny) {
+// The tile one face shows, given the face's outward vertical normal.
+export function tileFor(type, normalY) {
   const block = BLOCK_TYPES[type];
   if (!block) return 'rock';
   if (block.uniform) return block.uniform;
-  if (ny > 0) return block.top;
-  if (ny < 0) return block.under;
+  if (normalY > 0) return block.top;
+  if (normalY < 0) return block.under;
   return block.side;
 }
 
@@ -63,7 +69,7 @@ export function labelOf(type) {
   return block ? block.label : 'Air';
 }
 
-// A fresh, empty pack keyed by block id.
+// A fresh inventory with every hotbar material at zero.
 export function emptyPack() {
   const pack = {};
   for (const type of HOTBAR_TYPES) pack[type] = 0;
